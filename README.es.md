@@ -1,0 +1,5 @@
+# fhiromopflow (desarrollo)
+
+Paquete R independiente experimental para previsualizar un subconjunto sintético FHIR R4 hacia las formas de tres tablas OMOP CDM 5.4. No es una implementación oficial de HL7 Vulcan (su guía STU1 v2.0.0 usa FHIR R5), producto OHDSI ni aval institucional. El nombre de trabajo y permisos de uso de marca FHIR deberán confirmarse antes de publicación formal.
+
+Soporte inicial: PERSON (año de nacimiento explícito, sin inferir sexo biológico del género administrativo ni raza/etnia); VISIT_OCCURRENCE (Encounter finished, período explícito, sujeto local); MEASUREMENT (Observation final, una codificación sintética versionada, unidad explícita y valor R entero exacto, sujeto y encuentro opcional local coherentes). Vocabulario ficticio no estándar, huella de versión explícita, procedencia declarada y bitácora de mapeo. Sin datos reales, sin descargas de vocabulario, sin escritura de bases o red, sin validación clínica ni CDM completo. Un dato ambiguo o no soportado rechaza toda la previsualización, sin tablas parciales. Ver README inglés para ejemplo ejecutable y límites exactos.
