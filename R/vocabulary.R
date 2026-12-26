@@ -3,7 +3,7 @@
 .omop_stop <- function(code,index=NA_integer_,type=NA_character_) {
   stop(structure(list(message="Synthetic OMOP preview rejected; no tables emitted.",
                       call=NULL,code=code,index=as.integer(index),resource_type=type),
-                 class=c("fhiromop_error","error","condition")))
+                 class=c("fhiromopflow_error","error","condition")))
 }
 .omop_scalar <- function(x,max=128L) is.character(x)&&length(x)==1L&&
   is.null(attributes(x))&&!is.na(x)&&isTRUE(validUTF8(x))&&nzchar(x)&&
@@ -66,12 +66,12 @@ omop_vocabulary <- function(mapping, version, synthetic = FALSE) {
                  version=version,mapping=canonical))))
   structure(list(version=version,sha256=fingerprint,synthetic=TRUE,
                  scope="nonstandard synthetic custom concepts only; never OMOP vocabulary",
-                 mapping=canonical),class="fhiromop_vocabulary")
+                 mapping=canonical),class="fhiromopflow_vocabulary")
 }
 
 #' Example toy dictionary, not real OMOP vocabulary or standard mappings.
 omop_synthetic_vocabulary <- function() {
-  base <- "https://example.invalid/fhiromop/"
+  base <- "https://example.invalid/omop-preview/"
   mapping <- data.frame(role=c("visit","measurement","unit","visit_type","measurement_type"),
     source_system=paste0(base,c("visit-class","lab-code","unit","provenance","provenance")),
     source_version=c("DEMO-V1","DEMO-V1","","DEMO-V1","DEMO-V1"),
