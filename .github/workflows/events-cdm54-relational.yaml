@@ -1,0 +1,60 @@
+name: Independent CDM5.4 metadata and SQLite subset transaction checks
+on:
+  push:
+    branches: [qa/events-cdm54-relational]
+    paths: ['docs/qa-events-cdm54-relational.R','.github/workflows/events-cdm54-relational.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: omop-events-cdm54-relational
+  cancel-in-progress: true
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Obtain only exact official public CDM schema metadata and DDL
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=746a15e0fb36a95ba6cc0993737f1273bbad92f2
+          url="https://raw.githubusercontent.com/OHDSI/CommonDataModel/$pin"
+          curl --fail --location --max-time 45 "$url/inst/csv/OMOP_CDMv5.4_Field_Level.csv" -o "$RUNNER_TEMP/cdm-fields.csv"
+          curl --fail --location --max-time 45 "$url/inst/ddl/5.4/duckdb/OMOPCDM_duckdb_5.4_ddl.sql" -o "$RUNNER_TEMP/cdm-duckdb.sql"
+          test "$(git hash-object "$RUNNER_TEMP/cdm-fields.csv")" = fdec16107fba2a45c3ec360ef84c0d837a43998b
+          test "$(git hash-object "$RUNNER_TEMP/cdm-duckdb.sql")" = f3a079baeea960efffa1288f3c391da9b225369d
+          sha256sum "$RUNNER_TEMP/cdm-fields.csv" "$RUNNER_TEMP/cdm-duckdb.sql"
+          echo "OFFICIAL_CDM,5.4.3,$pin,verified_git_blobs"
+      - name: Install R dependencies and lab-only SQLite driver
+        run: Rscript -e 'install.packages(c("digest","jsonlite","testthat","DBI","RSQLite"))'
+      - name: Build and relational gate in verified disconnected namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_user="$(id -un)"
+          qa_uid="$(id -u)"
+          libs="$(Rscript -e 'cat(paste(.libPaths(),collapse=":"))')"
+          cat > "$RUNNER_TEMP/cdm-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; user="$2"; uid_expected="$3"; home="$4"; path="$5"; libs="$6"; meta="$7"; ddl="$8"
+          [[ "$(readlink /proc/self/ns/net)" != "$host_ns" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" LANG=C.UTF-8 LC_ALL=C.UTF-8 NOT_CRAN=false QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" QA_META="$meta" QA_DDL="$ddl" bash -c '
+            set -euo pipefail
+            Rscript --vanilla -e "invisible(parse(file=\"docs/qa-events-cdm54-relational.R\"))"
+            R CMD build .
+            R CMD INSTALL fhiromopflow_0.0.2.9000.tar.gz
+            Rscript --vanilla docs/qa-events-cdm54-relational.R "$QA_META" "$QA_DDL"
+          '
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/cdm-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$RUNNER_TEMP/cdm-fields.csv" "$RUNNER_TEMP/cdm-duckdb.sql"
