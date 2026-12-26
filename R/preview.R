@@ -151,9 +151,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
       if(type=="Patient") {
         .omop_object(x,c(prefix,"birthDate","gender"),c(prefix,"birthDate"),abort)
         birth <- .omop_birth(x$birthDate,abort)
-        gender <- if(is.null(x$gender)) NA_character_ else x$gender
-        if(!is.na(gender)[1L]&&(!.omop_scalar(gender)||!gender%in%c("male","female","other","unknown")))
-          abort("invalid_administrative_gender")
+        gender <- if("gender"%in%names(x)) x[["gender"]] else NA_character_
         # Explicit JSON null, non-scalar, and attributes not silently omitted.
         if("gender"%in%names(x)&&(!.omop_scalar(x[["gender"]])||
            !x[["gender"]]%in%c("male","female","other","unknown")))
@@ -192,7 +190,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         if(!is.integer(q$value)||length(q$value)!=1L||is.na(q$value)||!is.null(attributes(q$value)))
           abort("exact_r_integer_measurement_required")
         if(!.omop_demo_system(q$system)||!.omop_demo_code(q$code)||
-           !.omop_demo_code(q$unit)) abort("explicit_synthetic_unit_required")
+           !.omop_demo_code(q$unit)||!identical(q$unit,q$code)) abort("explicit_synthetic_unit_required")
         mapped <- .omop_lookup(v,"measurement",coding,abort)
         if(!identical(mapped$unit_system[[1L]],q$system)||!identical(mapped$unit_code[[1L]],q$code))
           abort("measurement_unit_mismatch")
@@ -294,9 +292,18 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
     visits <- tables$VISIT_OCCURRENCE
     if(nrow(visits)>1L) for(i in seq_len(nrow(visits)-1L)) {
       for(j in seq.int(i+1L,nrow(visits))) {
-        if(visits$person_id[[i]]==visits$person_id[[j]]&&
-           max(visits$visit_start_date[c(i,j)])<min(visits$visit_end_date[c(i,j)]))
-          abort("overlapping_visit_periods")
+        if(visits$person_id[[i]]==visits$person_id[[j]]) {
+          lo <- max(visits$visit_start_date[c(i,j)])
+          hi <- min(visits$visit_end_date[c(i,j)])
+          interior <- lo==hi && any(lo>visits$visit_start_date[c(i,j)] &
+                                     lo<visits$visit_end_date[c(i,j)])
+          if(lo<hi || interior) {
+            pos <- match(visits$visit_occurrence_id[[j]],identity$omop_id)
+            current_type <<- "Encounter"; current_id <<- identity$source_id[[pos]]
+            current_index <<- as.integer(match(paste0("Encounter/",current_id),keys))
+            abort("overlapping_visit_periods")
+          }
+        }
       }
     }
     if(any(!visits$person_id%in%tables$PERSON$person_id)||
@@ -313,12 +320,12 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         vocabulary_version=v$version,vocabulary_sha256=v$sha256,
         synthetic_vocabulary=TRUE,source_representation="canonical bounded R objects; original wire unavailable",
         source_object_set_sha256=paste0("sha256:",.omop_sha(paste(wires[ord],collapse="\n"))),
-        source_identity_sha256=paste0("sha256:",.omop_sha(.omop_json(identity))),
+        source_identity_sha256=paste0("sha256:",.omop_sha(.omop_json(identity[setdiff(names(identity),"object_fingerprint")]))),
         remote_writes=FALSE,clinical_validation="not_performed",complete_cdm=FALSE),
       scope="only synthetic PERSON/VISIT_OCCURRENCE/MEASUREMENT preview shapes; not real OMOP")
   }
   tryCatch(work(),fhiromop_error=function(e) {
-    if(nrow(ledger)) ledger$status <- "not_emitted"
+    if(nrow(ledger)) ledger$status <<- rep("not_emitted",nrow(ledger))
     add(field="resource",status="rejected",reason=e$code)
     result <- list(accepted=FALSE,tables=NULL,identity=NULL,ledger=ledger,manifest=NULL,
                    reason=e$code,remote_writes=FALSE)
