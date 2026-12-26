@@ -122,7 +122,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
       abort("unsupported_version")
     if(!.omop_scalar(source_scope,64L)||!grepl("^demo-[A-Za-z0-9.-]+$",source_scope))
       abort("synthetic_scope_required")
-    if(!inherits(vocabulary,"fhiromop_vocabulary")||
+    if(!inherits(vocabulary,"fhiromopflow_vocabulary")||
        !identical(vocabulary$synthetic,TRUE)||
        !.omop_scalar(expected_vocabulary_sha256,71L)||
        !grepl("^sha256:[0-9a-f]{64}$",expected_vocabulary_sha256))
@@ -324,7 +324,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         remote_writes=FALSE,clinical_validation="not_performed",complete_cdm=FALSE),
       scope="only synthetic PERSON/VISIT_OCCURRENCE/MEASUREMENT preview shapes; not real OMOP")
   }
-  tryCatch(work(),fhiromop_error=function(e) {
+  tryCatch(work(),fhiromopflow_error=function(e) {
     if(nrow(ledger)) ledger$status <<- rep("not_emitted",nrow(ledger))
     add(field="resource",status="rejected",reason=e$code)
     result <- list(accepted=FALSE,tables=NULL,identity=NULL,ledger=ledger,manifest=NULL,
