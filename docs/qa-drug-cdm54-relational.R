@@ -160,8 +160,8 @@ local({
       "CHECK (drug_exposure_start_date=substr(drug_exposure_start_datetime,1,10) AND drug_exposure_end_date=substr(drug_exposure_end_datetime,1,10))",
       "CHECK (verbatim_end_date IS NOT NULL AND verbatim_end_date=drug_exposure_end_date)",
       "CHECK (days_supply IS NULL AND refills IS NULL AND route_concept_id IS NULL AND route_source_value IS NULL)",
-      paste0("CHECK (drug_concept_id IN (",paste(dm$concept_id[dm$role==\x27drug\x27],collapse=","),"))"),
-      paste0("CHECK (drug_type_concept_id IN (",paste(c(dm$concept_id[dm$role==\x27drug_type\x27],ex3$concept_id),collapse=","),"))"))
+      paste0("CHECK (drug_concept_id IN (",paste(dm$concept_id[dm$role=="drug"],collapse=","),"))"),
+      paste0("CHECK (drug_type_concept_id IN (",paste(c(dm$concept_id[dm$role=="drug_type"],ex3$concept_id),collapse=","),"))"))
     sql_exec(paste0("CREATE TABLE ",q(t)," (",paste(c(defs,constraints),collapse=","),")"))
     info <- dbGetQuery(con,paste0("PRAGMA table_info(",q(t),")"))
     stopifnot(identical(info$name,m$cdmFieldName),
