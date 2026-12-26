@@ -1,4 +1,4 @@
-demo_provenance <- function() list(system="https://example.invalid/fhiromop/provenance",
+demo_provenance <- function() list(system="https://example.invalid/omop-preview/provenance",
                                     version="DEMO-V1",code="DEMO-EXTRACT")
 run_demo <- function(resources=omop_demo_resources(),v=omop_synthetic_vocabulary(),
                      scope="demo-A",strict=FALSE,version=v$version,hash=v$sha256,
@@ -15,23 +15,23 @@ expect_refused <- function(x,reason) {
 }
 test_that("versioned toy mapping dictionary is deterministic, nonstandard, and domain-bound", {
   v <- omop_synthetic_vocabulary()
-  expect_s3_class(v,"fhiromop_vocabulary")
+  expect_s3_class(v,"fhiromopflow_vocabulary")
   expect_match(v$sha256,"^sha256:[0-9a-f]{64}$")
   expect_true(all(v$mapping$concept_id>=2000000000))
   expect_identical(v,omop_vocabulary(v$mapping[5:1,],v$version,synthetic=TRUE))
-  expect_error(omop_vocabulary(v$mapping,v$version),class="fhiromop_error")
+  expect_error(omop_vocabulary(v$mapping,v$version),class="fhiromopflow_error")
   m <- v$mapping; m$domain[m$role=="measurement"] <- "Drug"
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
   m <- v$mapping; m$concept_id[1L] <- 12345L
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
   m <- rbind(v$mapping,v$mapping[1L,])
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
   m <- v$mapping[v$mapping$role!="unit",]
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
   m <- v$mapping; m$source_system[1L] <- "http://loinc.org"
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
   m <- v$mapping; m$source_version[m$role=="unit"] <- "DEMO-V1"
-  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromop_error")
+  expect_error(omop_vocabulary(m,v$version,TRUE),class="fhiromopflow_error")
 })
 test_that("synthetic preview emits correct table shapes and explicit local references, no inferred demographics", {
   out <- run_demo()
@@ -39,7 +39,7 @@ test_that("synthetic preview emits correct table shapes and explicit local refer
   expect_named(out$tables,c("PERSON","VISIT_OCCURRENCE","MEASUREMENT"))
   expect_identical(vapply(out$tables,nrow,integer(1)),c(PERSON=1L,VISIT_OCCURRENCE=1L,MEASUREMENT=1L))
   p <- out$tables$PERSON; v <- out$tables$VISIT_OCCURRENCE; m <- out$tables$MEASUREMENT
-  expect_equal(ncol(p),18L); expect_equal(ncol(v),17L); expect_equal(ncol(m),21L)
+  expect_equal(ncol(p),18L); expect_equal(ncol(v),17L); expect_equal(ncol(m),23L)
   expect_identical(p$year_of_birth,2000L); expect_identical(p$month_of_birth,2L); expect_identical(p$day_of_birth,29L)
   expect_true(is.na(p$birth_datetime))
   expect_identical(p$gender_concept_id,0L)
@@ -105,7 +105,7 @@ test_that("explicit provenance and dictionary pins fail closed before emitting a
   expect_refused(run_demo(cdm="5.5"),"unsupported_version")
   p <- demo_provenance(); p$code <- "DEMO-WRONG"
   expect_refused(run_demo(prov=p),"unmapped_or_ambiguous_concept")
-  expect_error(run_demo(prov=p,strict=TRUE),class="fhiromop_error")
+  expect_error(run_demo(prov=p,strict=TRUE),class="fhiromopflow_error")
 })
 test_that("source ambiguity, unknown fields, dates and omitted refs reject the entire snapshot", {
   check <- function(edit,reason) expect_refused(run_demo(edit(omop_demo_resources())),reason)
