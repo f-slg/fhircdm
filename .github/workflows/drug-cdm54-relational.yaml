@@ -26,8 +26,8 @@ jobs:
           set -euo pipefail
           pin=746a15e0fb36a95ba6cc0993737f1273bbad92f2
           url="https://raw.githubusercontent.com/OHDSI/CommonDataModel/$pin"
-          curl --fail --location --max-time 45 "$url/inst/csv/OMOP_CDMv5.4_Field_Level.csv" -o "$RUNNER_TEMP/cdm-fields.csv"
-          curl --fail --location --max-time 45 "$url/inst/ddl/5.4/duckdb/OMOPCDM_duckdb_5.4_ddl.sql" -o "$RUNNER_TEMP/cdm-duckdb.sql"
+          curl --fail --location --retry 2 --retry-delay 2 --max-time 45 "$url/inst/csv/OMOP_CDMv5.4_Field_Level.csv" -o "$RUNNER_TEMP/cdm-fields.csv"
+          curl --fail --location --retry 2 --retry-delay 2 --max-time 45 "$url/inst/ddl/5.4/duckdb/OMOPCDM_duckdb_5.4_ddl.sql" -o "$RUNNER_TEMP/cdm-duckdb.sql"
           test "$(git hash-object "$RUNNER_TEMP/cdm-fields.csv")" = fdec16107fba2a45c3ec360ef84c0d837a43998b
           test "$(git hash-object "$RUNNER_TEMP/cdm-duckdb.sql")" = f3a079baeea960efffa1288f3c391da9b225369d
           sha256sum "$RUNNER_TEMP/cdm-fields.csv" "$RUNNER_TEMP/cdm-duckdb.sql"
