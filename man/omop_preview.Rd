@@ -23,9 +23,11 @@ with no table previews, no identity map and a rejection ledger.}
 references, explicit finished visits, final numeric measurements using
 preparsed R integers, matched synthetic units and explicitly mapped provenance.
 Unknown/ambiguous/unsupported fields or identity conflicts reject the entire
-snapshot. Administrative gender is retained separately, not mapped to sex at birth.}
+snapshot. Events before a known full date of birth reject; partial birth dates
+are not imputed or checked by this rule. Administrative gender is retained separately, not mapped to sex at birth.}
 \value{List with accepted flag, PERSON/VISIT_OCCURRENCE/MEASUREMENT table previews,
-scoped identity map, source mapping ledger and manifest. Rejected results return
+scoped identity map, source mapping ledger and manifest binding caller provenance,
+selected Type Concepts, ordered tables and normalized ledger digests. Rejected results return
 NULL tables and identity map. No full CDM, real terminology, clinical validation
 or source wire precision promise.}
 \examples{

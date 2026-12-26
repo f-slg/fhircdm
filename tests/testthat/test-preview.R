@@ -156,3 +156,46 @@ test_that("absent optional visit and date-only measurement remain missing, never
   expect_identical(got$tables$MEASUREMENT$measurement_date,as.Date("2026-01-01"))
   expect_true("no_visit_inferred"%in%got$ledger$reason)
 })
+
+test_that("manifest binds caller provenance and selected type concept outputs", {
+  v <- omop_synthetic_vocabulary()
+  alt <- v$mapping[v$mapping$role %in% c("visit_type","measurement_type"),]
+  alt$source_code <- "DEMO-ALTERNATE"
+  alt$concept_id <- c(2000000010L,2000000011L)
+  v <- omop_vocabulary(rbind(v$mapping,alt),v$version,TRUE)
+  p <- demo_provenance(); p$code <- "DEMO-ALTERNATE"
+  a <- run_demo(v=v); b <- run_demo(v=v,prov=p)
+  expect_true(a$accepted && b$accepted)
+  expect_identical(a$manifest$source_object_set_sha256,b$manifest$source_object_set_sha256)
+  expect_identical(a$manifest$vocabulary_sha256,b$manifest$vocabulary_sha256)
+  expect_identical(b$manifest$provenance_coding,p)
+  expect_identical(b$manifest$selected_type_concepts$visit_type_concept_ids,
+                   b$tables$VISIT_OCCURRENCE$visit_type_concept_id)
+  expect_identical(b$manifest$selected_type_concepts$measurement_type_concept_ids,
+                   b$tables$MEASUREMENT$measurement_type_concept_id)
+  expect_false(identical(a$tables,b$tables))
+  for(field in c("target_tables_sha256","normalized_ledger_sha256","manifest_sha256")) {
+    expect_match(a$manifest[[field]],"^sha256:[0-9a-f]{64}$")
+    expect_false(identical(a$manifest[[field]],b$manifest[[field]]))
+  }
+  x <- omop_demo_resources()
+  expect_identical(b$manifest,run_demo(x[c(3,1,2)],v=v,prov=p)$manifest)
+  dup <- run_demo(c(x,list(x[[1]])),v=v,prov=p)
+  expect_identical(dup$manifest$target_tables_sha256,b$manifest$target_tables_sha256)
+  expect_false(identical(dup$manifest$normalized_ledger_sha256,b$manifest$normalized_ledger_sha256))
+})
+
+test_that("events before exact birth date refuse, partial birth dates are not imputed", {
+  x <- omop_demo_resources()
+  x[[2]]$period$start <- x[[2]]$period$end <- "1999-12-31"
+  expect_refused(run_demo(x),"event_before_full_birth_date")
+  x <- omop_demo_resources()
+  x[[3]]$effectiveDateTime <- "2000-02-28T23:59:59Z"
+  expect_refused(run_demo(x),"event_before_full_birth_date")
+  x[[3]]$effectiveDateTime <- "2000-02-29"
+  expect_true(run_demo(x)$accepted)
+  x[[1]]$birthDate <- "2000-02"
+  x[[3]]$effectiveDateTime <- "2000-01-01"
+  expect_true(run_demo(x)$accepted)
+  expect_true(is.na(run_demo(x)$tables$PERSON$day_of_birth))
+})

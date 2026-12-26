@@ -248,6 +248,11 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
       } else {
         if(!item$subject %in% unique_keys) abort("dangling_patient_reference")
         person <- unname(ids[[item$subject]])
+        # Only exact full birth dates participate; never impute partial dates.
+        birth_source <- parsed[[match(item$subject,keys)]]$birth_source
+        event_date <- if(type=="Encounter") item$start$date else item$when$date
+        if(nchar(birth_source)==10L && event_date < as.Date(birth_source))
+          abort("event_before_full_birth_date")
         add(table,id,"subject","mapped","exact_local_patient_reference",value=item$subject)
         add(table,id,if(type=="Encounter")"class" else "code.coding","mapped","synthetic_nonstandard_concept",
           item$coding$system,item$coding$version,item$coding$code,item$concept)
@@ -313,15 +318,24 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
       abort("internal_foreign_key_mismatch")
     # Canonical output/identity order stable across input order. Ledger retains
     # input index for traceability; a reordered invocation changes indices only.
-    list(accepted=TRUE,tables=tables,identity=identity,ledger=ledger,
-      manifest=list(contract="synthetic-r4-cdm54-preview-v1",fhir_version=fhir_version,cdm_version=cdm_version,
+    # Hash the ordered target tables and normalized ledger. Input indices are
+    # trace pointers, not semantic output; duplicate counts remain bound.
+    hash_json <- function(x) paste0("sha256:",.omop_sha(.omop_json(x)))
+    selected <- list(visit_type_concept_ids=sort(unique(visits$visit_type_concept_id)),
+      measurement_type_concept_ids=sort(unique(tables$MEASUREMENT$measurement_type_concept_id)))
+    manifest <- list(contract="synthetic-r4-cdm54-preview-v2",fhir_version=fhir_version,cdm_version=cdm_version,
         source_scope=source_scope,input_records=length(resources),unique_resources=length(ord),
         exact_duplicate_records=length(resources)-length(ord),output_rows=sum(vapply(tables,nrow,integer(1))),
         vocabulary_version=v$version,vocabulary_sha256=v$sha256,
         synthetic_vocabulary=TRUE,source_representation="canonical bounded R objects; original wire unavailable",
         source_object_set_sha256=paste0("sha256:",.omop_sha(paste(wires[ord],collapse="\n"))),
         source_identity_sha256=paste0("sha256:",.omop_sha(.omop_json(identity[setdiff(names(identity),"object_fingerprint")]))),
-        remote_writes=FALSE,clinical_validation="not_performed",complete_cdm=FALSE),
+        provenance_coding=prov,selected_type_concepts=selected,
+        target_tables_sha256=hash_json(tables),
+        normalized_ledger_sha256=hash_json(ledger[setdiff(names(ledger),"input_index")]),
+        remote_writes=FALSE,clinical_validation="not_performed",complete_cdm=FALSE)
+    manifest$manifest_sha256 <- hash_json(manifest)
+    list(accepted=TRUE,tables=tables,identity=identity,ledger=ledger,manifest=manifest,
       scope="only synthetic PERSON/VISIT_OCCURRENCE/MEASUREMENT preview shapes; not real OMOP")
   }
   tryCatch(work(),fhiromopflow_error=function(e) {
