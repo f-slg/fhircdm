@@ -1,4 +1,4 @@
-Package: fhiromop
+Package: fhiromopflow
 Type: Package
 Title: Bounded Synthetic FHIR to OMOP Data Model Previews
 Version: 0.0.1.9000
@@ -20,5 +20,5 @@ Depends: R (>= 4.1.0)
 Imports: digest, jsonlite
 Suggests: testthat (>= 3.0.0)
 Config/testthat/edition: 3
-URL: https://github.com/f-slg/fhiromop
-BugReports: https://github.com/f-slg/fhiromop/issues
+URL: https://github.com/f-slg/fhiromopflow
+BugReports: https://github.com/f-slg/fhiromopflow/issues
