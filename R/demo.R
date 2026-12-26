@@ -1,6 +1,6 @@
 #' A fictional closed R4 input snapshot for the synthetic vocabulary example.
 omop_demo_resources <- function() {
-  base <- "https://example.invalid/fhiromop/"
+  base <- "https://example.invalid/omop-preview/"
   list(
     list(resourceType="Patient",id="DEMO-P",gender="female",birthDate="2000-02-29"),
     list(resourceType="Encounter",id="DEMO-V",status="finished",
