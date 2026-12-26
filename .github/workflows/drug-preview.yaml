@@ -1,0 +1,56 @@
+name: Six-table synthetic R4 CDM5.4 administration candidate
+on:
+  push:
+    branches: [experiment/synthetic-r4-cdm54-administration]
+    paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','.github/workflows/drug-preview.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: synthetic-drugs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install declared public dependencies only
+        run: Rscript -e 'install.packages(c("digest","jsonlite","testthat")); stopifnot(requireNamespace("testthat",quietly=TRUE))'
+      - name: Stage exact official public field schema
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/drug-cdm54-fields.csv" https://raw.githubusercontent.com/OHDSI/CommonDataModel/746a15e0fb36a95ba6cc0993737f1273bbad92f2/inst/csv/OMOP_CDMv5.4_Field_Level.csv
+          printf '%s  %s\n' '2b763c7a2aeb309372c1564350939551318e2078fd4443e03b2741e79b77c' "$RUNNER_TEMP/drug-cdm54-fields.csv" | sha256sum --check
+      - name: Build, install and test without external routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_user="$(id -un)"
+          qa_uid="$(id -u)"
+          libs="$(Rscript -e 'cat(paste(.libPaths(),collapse=":"))')"
+          cat > "$RUNNER_TEMP/drug-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; user="$2"; uid_expected="$3"; home="$4"; path="$5"; libs="$6"; schema="$7"
+          [[ "$(readlink /proc/self/ns/net)" != "$host_ns" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" LANG=C.UTF-8 LC_ALL=C.UTF-8 NOT_CRAN=false QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" QA_SCHEMA="$schema" bash -c '
+            set -euo pipefail
+            Rscript --vanilla -e "stopifnot(Sys.readlink(\"/proc/self/ns/net\")!=Sys.getenv(\"QA_HOST_NETNS\"),identical(system2(\"id\",\"-u\",stdout=TRUE),Sys.getenv(\"QA_EXPECT_UID\")),Sys.getenv(\"QA_EXPECT_UID\")!=\"0\"); invisible(parse(file=\"R/events.R\"));invisible(parse(file=\"tests/testthat/test-events.R\"));invisible(parse(file=\"R/drugs.R\"));invisible(parse(file=\"tests/testthat/test-drugs.R\"))"
+            R CMD build .
+            R CMD INSTALL fhiromopflow_0.0.3.9000.tar.gz
+            Rscript --vanilla -e "library(fhiromopflow); library(testthat); test_file(\"tests/testthat/test-preview.R\",stop_on_failure=TRUE,reporter=\"summary\"); test_file(\"tests/testthat/test-events.R\",stop_on_failure=TRUE,reporter=\"summary\");test_file(\"tests/testthat/test-drugs.R\",stop_on_failure=TRUE,reporter=\"summary\")"
+            Rscript --vanilla docs/qa-drug-schema.R
+            R CMD check --no-manual fhiromopflow_0.0.3.9000.tar.gz
+            cat fhiromopflow.Rcheck/00check.log
+            tail -n 30 fhiromopflow.Rcheck/tests/testthat.Rout
+          '
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/drug-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$RUNNER_TEMP/drug-cdm54-fields.csv"

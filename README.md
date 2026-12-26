@@ -81,3 +81,42 @@ wire retention or full FHIR field/clinical conformance claim. See
 [OHDSI CDM5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html) and
 [HL7 Vulcan STU1 R5 status/intent guidance](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html);
 the R4 subset is deliberately narrower.
+
+## Separate six-table candidate: actual synthetic medication administration
+
+`omop_preview_drugs()` adds DRUG_EXPOSURE without changing the previous
+three- or five-table APIs. This is **not** a general drug exposure mapping.
+Only completed R4 MedicationAdministration with explicit effectivePeriod
+(start/end UTC seconds), single toy countable fixed-dose product, exact positive
+R integer dose count, matching dictionary unit and full birth date; an optional
+local Encounter must be the same patient and enclose the reported interval.
+No MedicationRequest, MedicationStatement, MedicationDispense, actually not-done
+or stopped events, no effectiveDateTime inference, no medication references,
+route, strength or unit conversion. Required start/end describe the recorded
+administration interval only, not pharmacokinetics or duration of treatment.
+No invented days supply, refills, provider, stop reason or clinical facts.
+Unknown fields and ambiguous codes are refused. Output remains an offline
+bounded synthetic preview; all six tables, scoped identities, exact source object
+set, nested vocabulary and provenance, target/ledger and prior five-table
+manifest are fingerprinted separately. No original JSON wire claim.
+
+```r
+library(fhiromopflow)
+v <- omop_synthetic_drug_vocabulary()
+p <- list(system="https://example.invalid/omop-preview/provenance",
+          version="DEMO-V1",code="DEMO-EXTRACT")
+r <- omop_preview_drugs(omop_drug_demo_resources(),v,v$version,v$sha256,
+                        "demo-drug-example",p)
+r$tables$DRUG_EXPOSURE
+```
+
+Reference definitions: [FHIR R4 MedicationAdministration](https://hl7.org/fhir/R4/medicationadministration.html),
+[OMOP CDM 5.4 DRUG_EXPOSURE](https://ohdsi.github.io/CommonDataModel/cdm54.html#drug_exposure)
+and [Vulcan STU1 R5 mapping principles](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html).
+The published guide's MedicationMapV4 maps MedicationStatement, not this
+MedicationAdministration subset. The toy dictionary contract only models exact
+counts of an explicitly identified fixed-dose product (no strength conversion,
+fractional dose or real OMOP vocabulary). The 23-column DRUG_EXPOSURE shape
+follows official OHDSI CommonDataModel v5.4.3 field-level and DuckDB DDL at
+`746a15e0fb36a95ba6cc0993737f1273bbad92f2`. This does not establish
+clinical correctness, real drug concept mappings, DQD or full CDM conformance.

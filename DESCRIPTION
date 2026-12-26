@@ -1,7 +1,7 @@
 Package: fhiromopflow
 Type: Package
 Title: Bounded Synthetic FHIR to OMOP Data Model Previews
-Version: 0.0.2.9000
+Version: 0.0.3.9000
 Authors@R: person("Ronald Fabricio", "Salas Guerrero",
     email = "fabriciosalasguerrero@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -9,7 +9,8 @@ Authors@R: person("Ronald Fabricio", "Salas Guerrero",
 Description: Provides an independent experimental offline preview of a narrow
     synthetic FHIR R4 Patient, Encounter and Observation subset into selected
     OMOP CDM 5.4 table shapes, with a separate bounded Condition and Procedure
-    preview API. Requires explicit local identity scope, versioned
+    preview API and a separately bounded actual MedicationAdministration
+    preview. Requires explicit local identity scope, versioned
     synthetic vocabulary mappings with a fingerprint, exact references and
     provenance. Returns typed table previews and a mapping ledger, with no
     clinical data, server access, vocabulary download or database writes.
