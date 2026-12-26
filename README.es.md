@@ -1,5 +1,93 @@
 # fhiromopflow (desarrollo)
 
-Paquete R independiente experimental para previsualizar un subconjunto sintético FHIR R4 hacia las formas de tres tablas OMOP CDM 5.4. No es una implementación oficial de HL7 Vulcan (su guía STU1 v2.0.0 usa FHIR R5), producto OHDSI ni aval institucional. El nombre de trabajo y permisos de uso de marca FHIR deberán confirmarse antes de publicación formal.
+[English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
-Soporte inicial: PERSON (año de nacimiento explícito, sin inferir sexo biológico del género administrativo ni raza/etnia); VISIT_OCCURRENCE (Encounter finished, período explícito, sujeto local); MEASUREMENT (Observation final, una codificación sintética versionada, unidad explícita y valor R entero exacto, sujeto y encuentro opcional local coherentes). Vocabulario ficticio no estándar, huella de versión explícita, procedencia declarada y bitácora de mapeo. Sin datos reales, sin descargas de vocabulario, sin escritura de bases o red, sin validación clínica ni CDM completo. Un dato ambiguo o no soportado rechaza toda la previsualización, sin tablas parciales. Ver README inglés para ejemplo ejecutable y límites exactos.
+Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
+
+## Arquitectura y límites
+
+```mermaid
+flowchart LR
+    A["Recursos FHIR R4 sintéticos"] --> B["Validación del contrato de entrada"]
+    V["Vocabulario sintético versionado"] --> C["Transformación explícita"]
+    B --> C
+    C --> D["PERSON · VISIT_OCCURRENCE · MEASUREMENT"]
+    C --> E["Identidad · bitácora · manifiesto SHA-256"]
+    B --> F["Rechazo seguro si hay ambigüedad"]
+```
+
+La [guía FHIR → OMOP de HL7 Vulcan, STU1 v2.0.0](https://hl7.org/fhir/uv/omop/en/index.html) está basada en FHIR R5. Este prototipo acepta **solo una lista R acotada de recursos R4 4.0.1 explícitamente sintéticos**. Utiliza ciertas estructuras del [OMOP CDM 5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html), pero no implementa toda la guía ni un CDM completo. No incorpora vocabularios clínicos reales, no descarga terminologías, no escribe en bases de datos ni admite datos reales.
+
+## Instalación y ejemplo reproducible
+
+Instalar la revisión de desarrollo verificada (no disponible en CRAN):
+
+```r
+remotes::install_github("f-slg/fhiromopflow", ref = "39690016dd69f0585a9307ac4c3a598504b225b5")
+library(fhiromopflow)
+
+v <- omop_synthetic_vocabulary()
+procedencia <- list(
+  system = "https://example.invalid/omop-preview/provenance",
+  version = "DEMO-V1",
+  code = "DEMO-EXTRACT"
+)
+
+resultado <- omop_preview(
+  omop_demo_resources(), v,
+  expected_vocabulary_version = v$version,
+  expected_vocabulary_sha256 = v$sha256,
+  source_scope = "demo-example",
+  provenance = procedencia
+)
+
+resultado$tables$PERSON
+resultado$tables$VISIT_OCCURRENCE
+resultado$tables$MEASUREMENT
+resultado$identity
+resultado$ledger
+resultado$manifest
+```
+
+El caso ficticio genera una fila de PERSON, una visita finalizada y una medición final de valor entero. Los identificadores del vocabulario de demostración están expresamente marcados como no estándar: **no corresponden a conceptos OMOP reales**. No se deben cargar estas filas en una base OMOP estándar ni extraer conclusiones clínicas o de investigación de este ejemplo.
+
+## Cobertura inicial
+
+| Tabla destino | Contrato sintético explícito | Rechazos y omisiones |
+|---|---|---|
+| PERSON | Patient con identificador, año y fecha de nacimiento parcial o completa válida. | Rechaza año ausente, fechas inválidas, campos desconocidos. No infiere sexo biológico del género administrativo ni raza/etnia; usa el centinela 0 documentado para conceptos demográficos desconocidos. |
+| VISIT_OCCURRENCE | Encounter finalizado, fechas completas o instantes UTC exactos, clase sintética versionada, referencia local a Patient y concepto de procedencia declarado. | Rechaza intervalos faltantes/invertidos/mixtos, solapamientos multiday, referencias externas o ambiguas y clases sin mapeo. No inventa visitas. |
+| MEASUREMENT | Observation final, una codificación sintética versionada, concepto Measurement y unidad emparejada, entero R exacto, fecha válida, paciente local y encuentro opcional del mismo paciente. | Rechaza correcciones, estado no final, conceptos o unidades ambiguos, dataAbsentReason, comparadores, decimales y referencias incoherentes. No inventa encuentros o fecha/hora. |
+
+## Identidad, trazabilidad y reproducción
+
+- La identidad combina ámbito de origen, versión R4, tipo e identificador original; los identificadores sustitutos son deterministas y se rechazan colisiones dentro de la colección de entrada.
+- Repeticiones de un objeto canónico idéntico se deduplican. Dos versiones contradictorias para una misma clave provocan rechazo de toda la previsualización, sin tablas parciales.
+- La bitácora preserva códigos de origen, metadatos de sistema y versión, unidades, conceptos sintéticos elegidos y decisión de mapeo.
+- El manifiesto v2 vincula la codificación de procedencia, los conceptos de tipo seleccionados y las huellas SHA-256 de tablas objetivo y bitácora normalizada, además de las huellas de origen y vocabulario. Cambios de procedencia cambian la identificación del resultado.
+- Una fecha de evento anterior a una fecha de nacimiento completa se rechaza. Las fechas parciales nunca se imputan ni se someten a esa regla temporal. No se pretende una evaluación integral de plausibilidad clínica.
+- En caso de error no se emite una transformación parcial. El modo `strict = FALSE` permite inspeccionar la bitácora de rechazo.
+- La huella de origen se calcula sobre los objetos R canónicos, no sobre bytes del JSON original; no se afirma preservación lexical arbitraria de decimales, firma digital ni equivalencia clínica.
+
+## Evidencia reproducible
+
+| Prueba | Resultado |
+|---|---|
+| [R CMD check y pruebas del paquete](https://github.com/f-slg/fhiromopflow/actions/runs/52007515476) | 340 comprobaciones aprobadas, 0 errores, 0 advertencias y 0 notas del check en la revisión exacta. |
+| [Integración sintética con fhirviews/fhiretl](https://github.com/f-slg/fhiromopflow/actions/runs/52008085763) | Lectura estricta, tres tablas, huellas recalculadas, claves foráneas, repetición sin duplicados y rollback transaccional en un arnés de prueba SQLite. |
+
+La escritura en base de datos probada por el arnés no es una función exportada del paquete ni una validación de un CDM OMOP real. No se han publicado versiones ni enviado el paquete a CRAN. Este proyecto es independiente del [conjunto de cinco paquetes FHIR preparado por separado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md).
+
+## Hoja de ruta
+
+1. Aceptar vocabularios estándar autorizados suministrados por el usuario y mapeos revisados, con validación de dominio, versión, vigencia y ambigüedad.
+2. Manejar entrada JSON literal, precisión decimal, correcciones y repetición entre ejecuciones con identidad persistente.
+3. Ampliar a otros dominios OMOP (Condition, Procedure, Drug, Specimen, Device y Observation) y períodos de observación con reglas y pruebas específicas, sin asumir correspondencia uno a uno.
+4. Extender la integración sintética ya verificada con la familia FHIR y probar controles independientes de calidad, incluidos [OHDSI Data Quality Dashboard](https://ohdsi.github.io/DataQualityDashboard/) y [HADES](https://ohdsi.github.io/Hades/), únicamente con un CDM y vocabulario autorizados.
+5. Completar seguridad, gobernanza, ética, titularidad y validación independiente antes de utilizar datos reales.
+
+## Referencias y licencia
+
+[OMOP CDM 5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html) · [FHIR to OMOP STU1](https://hl7.org/fhir/uv/omop/en/index.html) · [Reglas generales](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html) · [Mapeo de conceptos](https://hl7.org/fhir/uv/omop/en/codemappings.html).
+
+Código original con licencia MIT; las especificaciones y vocabularios externos conservan sus términos respectivos. HL7® y FHIR® son marcas registradas de Health Level Seven International. El proyecto no está avalado ni certificado por HL7 u OHDSI.
