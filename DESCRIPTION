@@ -1,0 +1,24 @@
+Package: fhiromop
+Type: Package
+Title: Bounded Synthetic FHIR to OMOP Data Model Previews
+Version: 0.0.1.9000
+Authors@R: person("Ronald Fabricio", "Salas Guerrero",
+    email = "fabriciosalasguerrero@gmail.com",
+    role = c("aut", "cre", "cph"),
+    comment = c(ORCID = "0000-0001-5077-1522"))
+Description: Provides an independent experimental offline preview of a narrow
+    synthetic FHIR R4 Patient, Encounter and Observation subset into selected
+    OMOP CDM 5.4 table shapes. Requires explicit local identity scope, versioned
+    synthetic vocabulary mappings with a fingerprint, exact references and
+    provenance. Returns typed table previews and a mapping ledger, with no
+    clinical data, server access, vocabulary download or database writes.
+    This is not a complete OMOP database, official implementation guide,
+    clinical validator or research-ready transformation.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: digest, jsonlite
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+URL: https://github.com/f-slg/fhiromop
+BugReports: https://github.com/f-slg/fhiromop/issues
