@@ -1,3 +1,7 @@
+# fhiromopflow 0.0.2.9000 (experimental branch)
+
+* Separate synthetic Condition/Procedure event preview API, explicit status and dates, five-table manifest. Original three-table API retained unchanged.
+
 # fhiromopflow 0.0.1.9000 (development candidate)
 
 * Initial independent, synthetic-only R4-to-CDM5.4 PERSON/ VISIT_OCCURRENCE/

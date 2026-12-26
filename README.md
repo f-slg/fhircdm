@@ -44,3 +44,40 @@ Source identity uses exact scope, R4 version, resource type and source ID, deter
 - Keep any real use off until security, ethics, data governance, naming permission and genuine clinical/research validation are complete.
 
 Official [CDM 5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html), [FHIR-to-OMOP general mapping issues](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html), and [Vulcan coded mappings](https://hl7.org/fhir/uv/omop/en/codemappings.html) are reference material; no external vocabulary tables or IG content are included. Original package code is MIT.
+
+## Separate five-table synthetic event preview (experimental 0.0.2.9000)
+
+This isolated development branch adds a separately named API and versioned
+manifest. The three-table `omop_preview()` and original vocabulary remain
+unchanged. The additional two CDM 5.4 shapes are CONDITION_OCCURRENCE and
+PROCEDURE_OCCURRENCE. No MedicationRequest-to-exposure inference, no real
+concept mappings, no complete CDM, no database writes or clinical claims.
+
+```r
+library(fhiromopflow)
+v <- omop_synthetic_event_vocabulary()
+p <- list(system="https://example.invalid/omop-preview/provenance",
+          version="DEMO-V1",code="DEMO-EXTRACT")
+x <- omop_preview_events(omop_event_demo_resources(),v,v$version,v$sha256,
+                         "demo-events",p)
+x$tables$CONDITION_OCCURRENCE
+x$tables$PROCEDURE_OCCURRENCE
+```
+
+| New resource | Narrow gate | Explicitly not inferred |
+|---|---|---|
+| Condition | Active clinical status and confirmed verification (exact R4 code systems), one versioned toy Condition coding, explicit onsetDateTime full date/exact UTC, exact local Patient and optional same-patient Encounter. | No onset from recorded date, resolution, diagnostic position, or provisional/refuted/entered-in-error event. |
+| Procedure | Completed status only, one versioned toy Procedure coding, explicit performedDateTime full date/exact UTC, exact local Patient and optional same-patient Encounter with performed date/time in visit. | No performedPeriod/other choices, non-realized events, duration or quantity. |
+
+Source status is retained separately in the ledger, never conflated with CDM
+condition status (diagnostic position). Event before the earliest possible
+known birth date is refused; active condition onset may predate its explicit
+encounter. Exact duplicate objects deduplicate; conflicting same IDs and
+wrong-domain mappings reject the entire five-table preview, including otherwise
+valid base rows. Distinct same-day event IDs stay distinct. All source objects,
+scoped identities, dictionary pins, provenance, five ordered table outputs
+and normalized status ledger are bound in the new manifest. No original JSON
+wire retention or full FHIR field/clinical conformance claim. See
+[OHDSI CDM5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html) and
+[HL7 Vulcan STU1 R5 status/intent guidance](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html);
+the R4 subset is deliberately narrower.
