@@ -25,7 +25,8 @@ jobs:
       - name: Stage exact official public field schema
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/drug-cdm54-fields.csv" https://raw.githubusercontent.com/OHDSI/CommonDataModel/746a15e0fb36a95ba6cc0993737f1273bbad92f2/inst/csv/OMOP_CDMv5.4_Field_Level.csv
-          printf '%s  %s\n' '2b763c7a2aeb309372c1564350939551318e2078fd4443e03b2741e79b77c' "$RUNNER_TEMP/drug-cdm54-fields.csv" | sha256sum --check
+          test "$(git hash-object "$RUNNER_TEMP/drug-cdm54-fields.csv")" = fdec16107fba2a45c3ec360ef84c0d837a43998b
+          sha256sum "$RUNNER_TEMP/drug-cdm54-fields.csv"
       - name: Build, install and test without external routes
         shell: bash
         run: |
