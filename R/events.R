@@ -188,7 +188,7 @@ omop_preview_events <- function(resources,vocabulary,expected_vocabulary_version
       ledger <<- base$ledger
     }
     if(!base$accepted) {
-      terminal <- tail(base$ledger,1L)
+      terminal <- base$ledger[nrow(base$ledger),,drop=FALSE]
       cur_index <<- terminal$input_index;cur_type <<- terminal$resource_type;cur_id <<- terminal$source_id
       if(nrow(ledger)>0L) ledger <<- ledger[-nrow(ledger),,drop=FALSE]
       abort(base$reason)
