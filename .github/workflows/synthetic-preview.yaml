@@ -1,0 +1,34 @@
+name: Bounded synthetic R4 CDM5.4 package check
+on:
+  push:
+    branches: ['candidate/synthetic-r4-cdm54']
+    paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','LICENSE','.Rbuildignore','.github/workflows/synthetic-preview.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: synthetic-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install declared public R dependencies only
+        run: Rscript -e 'install.packages(c("digest","jsonlite","testthat")); stopifnot(requireNamespace("testthat",quietly=TRUE))'
+      - name: Build and install candidate source
+        run: |
+          set -euo pipefail
+          R CMD build .
+          R CMD INSTALL fhiromopflow_0.0.1.9000.tar.gz
+      - name: Verify public synthetic preview entry point and all regression tests without networking
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" \
+          Rscript -e 'library(fhiromopflow); library(testthat); test_file("tests/testthat/test-preview.R",stop_on_failure=TRUE,reporter="summary"); v<-omop_synthetic_vocabulary(); p<-list(system="https://example.invalid/omop-preview/provenance",version="DEMO-V1",code="DEMO-EXTRACT"); x<-omop_preview(omop_demo_resources(),v,v$version,v$sha256,"demo-ci",p); stopifnot(x$accepted,identical(unname(vapply(x$tables,nrow,integer(1))),c(1L,1L,1L)),!x$manifest$complete_cdm); cat("Synthetic public API: PERSON=1 VISIT_OCCURRENCE=1 MEASUREMENT=1; scoped identities and manifest verified\n")'
+      - name: Ordinary source package check (not CRAN submission)
+        run: R CMD check --no-manual fhiromopflow_0.0.1.9000.tar.gz
