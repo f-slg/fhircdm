@@ -2,7 +2,7 @@
 
 [English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
-Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los enlaces y huellas de evidencia histórica conservan ese nombre. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
+Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los resultados y huellas de evidencia histórica conservan su contexto original. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
 
 ## Arquitectura y límites
 
@@ -20,10 +20,10 @@ La [guía FHIR → OMOP de HL7 Vulcan, STU1 v2.0.0](https://hl7.org/fhir/uv/omop
 
 ## Instalación y ejemplo reproducible
 
-Instalar la rama candidata desde el repositorio renombrado (no disponible en CRAN). Es una rama experimental, no una versión publicada.
+Instalar la revisión exacta verificada del repositorio renombrado (no disponible en CRAN). Es una revisión de desarrollo, no una versión publicada. [CI del cambio de nombre](https://github.com/f-slg/fhircdm/actions/runs/52030059329): 340 comprobaciones y R CMD check sin errores, advertencias ni notas.
 
 ```r
-remotes::install_github("f-slg/fhircdm", ref = "candidate/fhircdm-rename")
+remotes::install_github("f-slg/fhircdm", ref = "52a6d2ef03e44245c74f479b1035c68e5a531dce")
 library(fhircdm)
 
 v <- omop_synthetic_vocabulary()

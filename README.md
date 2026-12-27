@@ -1,15 +1,15 @@
 # fhircdm (development)
 
-Independent, synthetic-only R package for an offline preview from a deliberately restricted FHIR R4 data contract into three OMOP CDM 5.4 table shapes. This is an **independent project**, not the official Vulcan FHIR-to-OMOP IG, an HL7/OHDSI product or endorsement, or a CRAN release. Former development name: `fhiromopflow`. This candidate renames the R package; historic evidence and immutable source pins retain their original name. Relevant FHIR name/trademark permission remains a release prerequisite.
+Independent, synthetic-only R package for an offline preview from a deliberately restricted FHIR R4 data contract into three OMOP CDM 5.4 table shapes. This is an **independent project**, not the official Vulcan FHIR-to-OMOP IG, an HL7/OHDSI product or endorsement, or a CRAN release. Former development name: `fhiromopflow`. The package has been renamed; historic evidence and immutable source pins retain their original context. Relevant FHIR name/trademark permission remains a release prerequisite.
 
 ## Scope and example
 
 The official [HL7 Vulcan FHIR-to-OMOP STU1 v2.0.0 implementation guide](https://hl7.org/fhir/uv/omop/en/index.html) is R5-based. This prototype intentionally accepts only a plain, bounded **R4 4.0.1** R list of explicitly synthetic resources and uses selected [OHDSI OMOP CDM 5.4 reference table definitions](https://ohdsi.github.io/CommonDataModel/cdm54.html). It does not implement the guide, all FHIR resources, full OMOP schema, standard terminology, observation periods, clinical or research validation, database writes or real data. Zero remote vocabulary fetches; no source records retained externally.
 
-Install this rename candidate from the renamed repository (not CRAN). The branch is experimental; it is not a release.
+Install the exact verified renamed development revision (not CRAN). This is not a release. [Rename compatibility CI](https://github.com/f-slg/fhircdm/actions/runs/52030059329): 340 assertions and R CMD check with zero errors, warnings or notes.
 
 ```r
-remotes::install_github("f-slg/fhircdm", ref = "candidate/fhircdm-rename")
+remotes::install_github("f-slg/fhircdm", ref = "52a6d2ef03e44245c74f479b1035c68e5a531dce")
 library(fhircdm)
 v <- omop_synthetic_vocabulary()
 provenance <- list(system="https://example.invalid/omop-preview/provenance",
