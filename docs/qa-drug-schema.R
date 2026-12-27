@@ -1,7 +1,7 @@
 # Test-only compare to exact public OHDSI CommonDataModel v5.4.3 field metadata.
 stopifnot(Sys.readlink("/proc/self/ns/net")!=Sys.getenv("QA_HOST_NETNS"),
           identical(system2("id","-u",stdout=TRUE),Sys.getenv("QA_EXPECT_UID")))
-library(fhiromopflow)
+library(fhircdm)
 m <- read.csv(Sys.getenv("QA_SCHEMA"),stringsAsFactors=FALSE,check.names=FALSE)
 d <- m[tolower(m$cdmTableName)=="drug_exposure",,drop=FALSE]
 v <- omop_synthetic_drug_vocabulary()

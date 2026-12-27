@@ -1,9 +1,10 @@
+# New package/class names; the former classes remain deliberate compatibility aliases.
 # Closed synthetic vocabulary contract. These custom-range fixture IDs are
 # deliberately not standard OMOP concepts. No vocabulary fetch or claims.
 .omop_stop <- function(code,index=NA_integer_,type=NA_character_) {
   stop(structure(list(message="Synthetic OMOP preview rejected; no tables emitted.",
                       call=NULL,code=code,index=as.integer(index),resource_type=type),
-                 class=c("fhiromopflow_error","error","condition")))
+                 class=c("fhircdm_error","fhiromopflow_error","error","condition")))
 }
 .omop_scalar <- function(x,max=128L) is.character(x)&&length(x)==1L&&
   is.null(attributes(x))&&!is.na(x)&&isTRUE(validUTF8(x))&&nzchar(x)&&
@@ -66,7 +67,7 @@ omop_vocabulary <- function(mapping, version, synthetic = FALSE) {
                  version=version,mapping=canonical))))
   structure(list(version=version,sha256=fingerprint,synthetic=TRUE,
                  scope="nonstandard synthetic custom concepts only; never OMOP vocabulary",
-                 mapping=canonical),class="fhiromopflow_vocabulary")
+                 mapping=canonical),class=c("fhircdm_vocabulary","fhiromopflow_vocabulary"))
 }
 
 #' Example toy dictionary, not real OMOP vocabulary or standard mappings.

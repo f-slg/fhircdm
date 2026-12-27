@@ -3,7 +3,7 @@
                         "concept_id","domain","unit_system","unit_code")
 omop_drug_vocabulary <- function(event_vocabulary,mapping,version,synthetic=FALSE) {
   if(!identical(synthetic,TRUE)||!.omop_demo_code(version)||
-      !inherits(event_vocabulary,"fhiromopflow_event_vocabulary"))
+      !inherits(event_vocabulary,c("fhircdm_event_vocabulary","fhiromopflow_event_vocabulary")))
     .omop_stop("synthetic_drug_vocabulary_required")
   ev <- omop_event_vocabulary(event_vocabulary$base,event_vocabulary$mapping,event_vocabulary$version,TRUE)
   if(!identical(ev$sha256,event_vocabulary$sha256)) .omop_stop("event_vocabulary_pin_mismatch")
@@ -40,7 +40,7 @@ omop_drug_vocabulary <- function(event_vocabulary,mapping,version,synthetic=FALS
   fp <- paste0("sha256:",.omop_sha(.omop_json(list(contract="synthetic-fixed-dose-drug-v1",
     version=version,event_version=ev$version,event_sha256=ev$sha256,mapping=canonical))))
   structure(list(version=version,sha256=fp,synthetic=TRUE,event=ev,mapping=canonical,
-     scope="nonstandard toy product/unit-count concepts; never OMOP vocabulary"),class="fhiromopflow_drug_vocabulary")
+     scope="nonstandard toy product/unit-count concepts; never OMOP vocabulary"),class=c("fhircdm_drug_vocabulary","fhiromopflow_drug_vocabulary"))
 }
 omop_synthetic_drug_vocabulary <- function() {
   system <- "https://example.invalid/omop-preview/"
@@ -91,7 +91,7 @@ omop_preview_drugs <- function(resources,vocabulary,expected_vocabulary_version,
   work <- function() {
     if(!identical(fhir_version,"4.0.1")||!identical(cdm_version,"5.4")) abort("unsupported_version")
     if(!.omop_scalar(source_scope,64L)||!grepl("^demo-[A-Za-z0-9.-]+$",source_scope)) abort("synthetic_scope_required")
-    if(!inherits(vocabulary,"fhiromopflow_drug_vocabulary")||!identical(vocabulary$synthetic,TRUE)||
+    if(!inherits(vocabulary,c("fhircdm_drug_vocabulary","fhiromopflow_drug_vocabulary"))||!identical(vocabulary$synthetic,TRUE)||
        !.omop_scalar(expected_vocabulary_sha256,71L)||!grepl("^sha256:[0-9a-f]{64}$",expected_vocabulary_sha256))
       abort("explicit_drug_vocabulary_pin_required")
     v <- omop_drug_vocabulary(vocabulary$event,vocabulary$mapping,vocabulary$version,TRUE)
@@ -229,7 +229,7 @@ omop_preview_drugs <- function(resources,vocabulary,expected_vocabulary_version,
     list(accepted=TRUE,tables=tables,identity=identity,ledger=ledger,manifest=manifest,
       scope="only synthetic six-table CDM 5.4 preview; not real OMOP")
   }
-  tryCatch(work(),fhiromopflow_error=function(e) {
+  tryCatch(work(),fhircdm_error=function(e) {
     if(nrow(ledger)) ledger$status <<- rep("not_emitted",nrow(ledger))
     add(field="resource",status="rejected",reason=e$code)
     result <- list(accepted=FALSE,tables=NULL,identity=NULL,ledger=ledger,manifest=NULL,reason=e$code,remote_writes=FALSE)

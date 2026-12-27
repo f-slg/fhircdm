@@ -1,4 +1,4 @@
-name: Six-table synthetic R4 CDM5.4 administration candidate
+name: fhircdm six-table synthetic R4 CDM5.4 administration candidate
 on:
   push:
     branches: [experiment/synthetic-r4-cdm54-administration]
@@ -46,12 +46,12 @@ jobs:
             set -euo pipefail
             Rscript --vanilla -e "stopifnot(Sys.readlink(\"/proc/self/ns/net\")!=Sys.getenv(\"QA_HOST_NETNS\"),identical(system2(\"id\",\"-u\",stdout=TRUE),Sys.getenv(\"QA_EXPECT_UID\")),Sys.getenv(\"QA_EXPECT_UID\")!=\"0\"); invisible(parse(file=\"R/events.R\"));invisible(parse(file=\"tests/testthat/test-events.R\"));invisible(parse(file=\"R/drugs.R\"));invisible(parse(file=\"tests/testthat/test-drugs.R\"))"
             R CMD build .
-            R CMD INSTALL fhiromopflow_0.0.3.9000.tar.gz
-            Rscript --vanilla -e "library(fhiromopflow); library(testthat); test_file(\"tests/testthat/test-preview.R\",stop_on_failure=TRUE,reporter=\"summary\"); test_file(\"tests/testthat/test-events.R\",stop_on_failure=TRUE,reporter=\"summary\");test_file(\"tests/testthat/test-drugs.R\",stop_on_failure=TRUE,reporter=\"summary\")"
+            R CMD INSTALL fhircdm_0.0.3.9000.tar.gz
+            Rscript --vanilla -e "library(fhircdm); library(testthat); test_file(\"tests/testthat/test-preview.R\",stop_on_failure=TRUE,reporter=\"summary\"); test_file(\"tests/testthat/test-events.R\",stop_on_failure=TRUE,reporter=\"summary\");test_file(\"tests/testthat/test-drugs.R\",stop_on_failure=TRUE,reporter=\"summary\")"
             Rscript --vanilla docs/qa-drug-schema.R
-            R CMD check --no-manual fhiromopflow_0.0.3.9000.tar.gz
-            cat fhiromopflow.Rcheck/00check.log
-            tail -n 30 fhiromopflow.Rcheck/tests/testthat.Rout
+            R CMD check --no-manual fhircdm_0.0.3.9000.tar.gz
+            cat fhircdm.Rcheck/00check.log
+            tail -n 30 fhircdm.Rcheck/tests/testthat.Rout
           '
           SH
           sudo unshare --net --fork -- bash "$RUNNER_TEMP/drug-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$RUNNER_TEMP/drug-cdm54-fields.csv"

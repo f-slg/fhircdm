@@ -1,8 +1,15 @@
-# fhiromopflow 0.0.2.9000 (experimental branch)
+# fhircdm 0.0.3.9000 (rename candidate)
+
+* Rename the R package from the former development name fhiromopflow to fhircdm.
+* Preserve all exported omop_* interfaces, canonical source/table/ledger and manifest contracts; retain former S3 classes as compatibility aliases.
+* OMOP CDM 5.4 is the first bounded synthetic target. Additional target adapters are roadmap items, not implemented.
+* Repository rename and any formal release are separate actions; no CRAN submission.
+
+# Historical fhiromopflow 0.0.2.9000 (experimental branch)
 
 * Separate synthetic Condition/Procedure event preview API, explicit status and dates, five-table manifest. Original three-table API retained unchanged.
 
-# fhiromopflow 0.0.1.9000 (development candidate)
+# Historical fhiromopflow 0.0.1.9000 (development candidate)
 
 * Initial independent, synthetic-only R4-to-CDM5.4 PERSON/ VISIT_OCCURRENCE/
   MEASUREMENT shape preview and fail-closed mapping ledger.

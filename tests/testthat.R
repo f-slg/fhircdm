@@ -1,3 +1,3 @@
 library(testthat)
-library(fhiromopflow)
-test_check("fhiromopflow")
+library(fhircdm)
+test_check("fhircdm")

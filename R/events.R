@@ -6,7 +6,7 @@
 #' Construct a separate synthetic vocabulary extension for actual events.
 omop_event_vocabulary <- function(base_vocabulary,mapping,version,synthetic=FALSE) {
   if(!identical(synthetic,TRUE)||!.omop_demo_code(version)||
-     !inherits(base_vocabulary,"fhiromopflow_vocabulary")||
+     !inherits(base_vocabulary,c("fhircdm_vocabulary","fhiromopflow_vocabulary"))||
      !identical(base_vocabulary$synthetic,TRUE)) .omop_stop("synthetic_event_vocabulary_required")
   base <- omop_vocabulary(base_vocabulary$mapping,base_vocabulary$version,synthetic=TRUE)
   if(!identical(base$sha256,base_vocabulary$sha256)) .omop_stop("base_vocabulary_pin_mismatch")
@@ -36,7 +36,7 @@ omop_event_vocabulary <- function(base_vocabulary,mapping,version,synthetic=FALS
     version=version,base_version=base$version,base_sha256=base$sha256,mapping=canonical))))
   structure(list(version=version,sha256=fp,synthetic=TRUE,base=base,mapping=canonical,
     scope="nonstandard synthetic custom concepts only; never OMOP vocabulary"),
-    class="fhiromopflow_event_vocabulary")
+    class=c("fhircdm_event_vocabulary","fhiromopflow_event_vocabulary"))
 }
 
 #' Synthetic event dictionary extension; no real OMOP concepts.
@@ -124,7 +124,7 @@ omop_preview_events <- function(resources,vocabulary,expected_vocabulary_version
       abort("unsupported_version")
     if(!.omop_scalar(source_scope,64L)||!grepl("^demo-[A-Za-z0-9.-]+$",source_scope))
       abort("synthetic_scope_required")
-    if(!inherits(vocabulary,"fhiromopflow_event_vocabulary")||
+    if(!inherits(vocabulary,c("fhircdm_event_vocabulary","fhiromopflow_event_vocabulary"))||
        !identical(vocabulary$synthetic,TRUE)||
        !.omop_scalar(expected_vocabulary_sha256,71L)||
        !grepl("^sha256:[0-9a-f]{64}$",expected_vocabulary_sha256))
@@ -299,7 +299,7 @@ omop_preview_events <- function(resources,vocabulary,expected_vocabulary_version
     list(accepted=TRUE,tables=tables,identity=identity,ledger=ledger,manifest=manifest,
       scope="only synthetic five-table CDM 5.4 preview; not real OMOP")
   }
-  tryCatch(work(),fhiromopflow_error=function(e) {
+  tryCatch(work(),fhircdm_error=function(e) {
     if(nrow(ledger)) ledger$status <<- rep("not_emitted",nrow(ledger))
     add(field="resource",status="rejected",reason=e$code)
     result <- list(accepted=FALSE,tables=NULL,identity=NULL,ledger=ledger,manifest=NULL,
