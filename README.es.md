@@ -1,5 +1,7 @@
 # fhircdm (desarrollo)
 
+**Evidencia de desarrollo separada (no en main):** una vista previa acotada PCORnet CDM 7.0 DEMOGRAPHIC, contrastada con 24 columnas oficiales, aprobó 61 pruebas nuevas y R CMD check. [Candidato exacto y alcance](https://github.com/f-slg/fhircdm/blob/6a6afcf936efbb2be2a1ef34db476c416e26bfb4/docs/PCORNET-V70-DEMOGRAPHIC.md) · [CI](https://github.com/f-slg/fhircdm/actions/runs/52030664230). OMOP 5.4 sigue siendo el único adaptador implementado en main. No implica conformidad PCORnet integral.
+
 [English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
 Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los resultados y huellas de evidencia histórica conservan su contexto original. Los permisos de marca aplicables deben verificarse antes de una publicación formal.

@@ -1,5 +1,7 @@
 # fhircdm (development)
 
+**Separate development evidence (not on main):** a bounded PCORnet CDM 7.0 DEMOGRAPHIC preview against 24 official columns passed 61 new tests and R CMD check. [Exact candidate and scope](https://github.com/f-slg/fhircdm/blob/6a6afcf936efbb2be2a1ef34db476c416e26bfb4/docs/PCORNET-V70-DEMOGRAPHIC.md) · [CI](https://github.com/f-slg/fhircdm/actions/runs/52030664230). OMOP 5.4 remains the only implemented adapter on main. No full PCORnet conformance.
+
 Independent, synthetic-only R package for an offline preview from a deliberately restricted FHIR R4 data contract into three OMOP CDM 5.4 table shapes. This is an **independent project**, not the official Vulcan FHIR-to-OMOP IG, an HL7/OHDSI product or endorsement, or a CRAN release. Former development name: `fhiromopflow`. The package has been renamed; historic evidence and immutable source pins retain their original context. Relevant FHIR name/trademark permission remains a release prerequisite.
 
 ## Scope and example
