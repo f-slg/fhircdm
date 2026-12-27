@@ -80,6 +80,69 @@ El caso ficticio genera una fila de PERSON, una visita finalizada y una medició
 
 La escritura en base de datos probada por el arnés no es una función exportada del paquete ni una validación de un CDM OMOP real. No se han publicado versiones ni enviado el paquete a CRAN. Este proyecto es independiente del [conjunto de cinco paquetes FHIR preparado por separado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md).
 
+## Candidatos experimentales exactos (separados de main)
+
+La rama principal conserva el prototipo OMOP de tres tablas. Los siguientes commits son fuentes de desarrollo verificadas por separado, no funcionalidades fusionadas ni publicadas. Se mantienen las interfaces `omop_*` y compatibilidad con clases históricas. Usa una biblioteca R y proceso aislados por versión.
+
+| Candidato | Fuente exacta y evidencia | Alcance acotado |
+|---|---|---|
+| Prototipo de main renombrado | [`52a6d2e`](https://github.com/f-slg/fhircdm/tree/52a6d2ef03e44245c74f479b1035c68e5a531dce) · [CI 52030059329](https://github.com/f-slg/fhircdm/actions/runs/52030059329) | Tres estructuras OMOP, 340 comprobaciones. |
+| OMOP seis tablas 0.0.3.9000 | [`26580cd`](https://github.com/f-slg/fhircdm/tree/26580cdb901b7dd0202eab2d31550e70a3788236) · [CI 52030065349](https://github.com/f-slg/fhircdm/actions/runs/52030065349) | 1106 comprobaciones y check OK; paridad de resultados/contratos entre APIs históricas y renombradas de tres, cinco y seis tablas. |
+| PCORnet 0.0.4.9000 | [`0a66fa6`](https://github.com/f-slg/fhircdm/tree/0a66fa65e572ab217c4df029e418a324745a6df1) · [CI 52030664230](https://github.com/f-slg/fhircdm/actions/runs/52030664230) · [Evidencia](https://github.com/f-slg/fhircdm/blob/6a6afcf936efbb2be2a1ef34db476c416e26bfb4/docs/PCORNET-V70-DEMOGRAPHIC.md) | Mantiene seis tablas OMOP y añade proyección DEMOGRAPHIC de 24 columnas; 61 comprobaciones más, 0 errores/advertencias/notas en R CMD check. |
+
+### OMOP CDM 5.4: candidato separado de seis tablas
+
+```r
+# Biblioteca R aislada, fuente experimental, no CRAN
+remotes::install_github("f-slg/fhircdm", ref = "26580cdb901b7dd0202eab2d31550e70a3788236")
+library(fhircdm)
+v <- omop_synthetic_drug_vocabulary()
+p <- list(system="https://example.invalid/omop-preview/provenance",
+          version="DEMO-V1",code="DEMO-EXTRACT")
+x <- omop_preview_drugs(omop_drug_demo_resources(), v, v$version, v$sha256,
+                        "demo-drug-example", p)
+names(x$tables)
+x$tables$DRUG_EXPOSURE
+x$ledger
+x$manifest
+```
+
+| Tabla adicional | Contrato acotado |
+|---|---|
+| CONDITION_OCCURRENCE | Condition R4 activo y confirmado, inicio explícito (fecha completa o UTC exacto), concepto sintético versionado y contexto local coherente. Sin inferencia diagnóstica ni de resolución. |
+| PROCEDURE_OCCURRENCE | Procedure completado, performedDateTime explícito, referencia local al paciente/encuentro opcional y diccionario ficticio. No se inventa cantidad/duración ni eventos no realizados. |
+| DRUG_EXPOSURE | MedicationAdministration completada, periodo UTC explícito inicio/fin, un conteo entero positivo de producto ficticio de dosis fija y unidad coincidente. Sin inferencia de exposición desde prescripción, conversiones, días de suministro, recargas, vía ni conceptos reales. |
+
+Destino CDM **5.4**, no otras versiones sin migración y validación independiente. Las identificaciones de conceptos sintéticos no son vocabulario estándar. Sin carga de una base OMOP real ni resultado DQD.
+
+### PCORnet CDM v7.0: prototipo DEMOGRAPHIC separado
+
+[Especificación oficial 7.0](https://pcornet.org/data/common-data-model/), revisión del 1 de mayo de 2025 (CC BY 4.0 para la especificación; términos de terceros separados). PDF observado SHA256 `792c3c675d5ae02a5ca26948f01c4e2143d104daaa796e1fc4d86a38484ac8f8`, planilla SHA256 `5cd5994efce9576d9cc049bc0d83c6423f79b9e6bdbf6b65771e360020f3477b`. Huellas de bytes observados, no firmas del publicador. Se contrastaron las 24 columnas, orden, tipo de datos, PATID clave primaria no nula/única y código de falta de información NI en seis atributos. No se distribuye vocabulario externo.
+
+```r
+# Biblioteca de desarrollo aislada, distinta de main
+remotes::install_github("f-slg/fhircdm", ref = "0a66fa65e572ab217c4df029e418a324745a6df1")
+library(fhircdm)
+s <- pcornet_schema("7.0")
+resources <- list(list(resourceType = "Patient", id = "DEMO-A",
+                       birthDate = "2000-02-29", gender = "female"))
+crosswalk <- data.frame(source_scope = "demo-hospital", source_id = "DEMO-A",
+                        PATID = "PX-0123456789ABCDEF")
+x <- pcornet_preview_demographic(resources, crosswalk, "demo-hospital",
+         expected_sheet_sha256 = s$sheet_sha256, synthetic = TRUE)
+x$tables$DEMOGRAPHIC
+x$ledger
+x$manifest
+```
+
+- PATID aportado por el usuario con ámbito explícito. Se rechazan duplicados y ambigüedad entre instituciones. No se devuelve el documento de correspondencias ni IDs originales. Ámbito ficticio, no desidentificación real ni registro persistente entre llamadas.
+- Fecha completa exacta; fecha parcial permanece ausente sin imputación. Género administrativo no equivale a sexo asignado al nacer ni identidad de género. Sin inferir raza, etnia, orientación, idioma ni biobanco. Se emplea NI donde la especificación lo permite en los seis atributos revisados, y se dejan ausentes idioma y demás campos sin evidencia. Sin valores RAW inventados.
+- Comprobaciones de rechazo sin datos originales, repetición determinista, dos instituciones ficticias con IDs coincidentes, fechas y SQLite local (clave primaria/fecha/NULL). Sin API de escritura, validez de investigación ni conformidad con toda la base PCORnet.
+
+### Integración canónica independiente de seis proyectos
+
+[CI 52031657764](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) aprobó dos instalaciones aisladas con fhirviews 8c5f, fhircore 429a, fhirbuild 7e722, fhiretl 1fc, fhirstack 49a8 y fhircdm exacto 26580 o 0a66. Ambos escenarios usaron un grafo ficticio R4 de siete recursos y nueve referencias conocidas, lectura estricta y proyección SQLite de dos pacientes con controles negativos; seis estructuras OMOP con siete filas (2 PERSON + 1 en cada otra tabla), claves locales y manifiesto comprobados. El escenario B incorporó por separado DEMOGRAPHIC PCORnet de 2 × 24, repetición idéntica, fecha parcial ausente y rechazos por alcance/ambigüedad. No se instaló el nombre anterior del paquete. Regresión acotada de desarrollo, no sustituye la congelación estable de cinco paquetes ni demuestra validez de investigación, conformidad clínica o productividad. Sin envío a CRAN.
+
 ## Hoja de ruta
 
 1. Aceptar vocabularios estándar autorizados suministrados por el usuario y mapeos revisados, con validación de dominio, versión, vigencia y ambigüedad.
@@ -94,15 +157,15 @@ La escritura en base de datos probada por el arnés no es una función exportada
 
 Código original con licencia MIT; las especificaciones y vocabularios externos conservan sus términos respectivos. HL7® y FHIR® son marcas registradas de Health Level Seven International. El proyecto no está avalado ni certificado por HL7 u OHDSI.
 
-## Dirección multi-CDM (planificada, no implementada)
+## Dirección multi-CDM (main frente a ramas experimentales)
 
 OMOP CDM 5.4 es el primer adaptador experimental. La arquitectura común deberá preservar versión FHIR, identidad y ámbito de origen explícitos, ID y versión del adaptador destino, diccionario/huella de vocabulario, procedencia, tablas tipadas, bitácora de mapeo y de pérdidas y manifiesto. Cada destino necesita reglas y validación independiente; sin traducción universal ni equivalencia clínica implícita.
 
 | Destino | Estado |
 |---|---|
 | OMOP CDM 5.4 | Subconjunto sintético de tres tablas. No CDM completo ni vocabulario real. |
-| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | Próximo objetivo de desarrollo: PCORnet CDM 7.0; no implementado ni probado en esta candidata. |
+| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | No está en main. Experimento separado 0.0.4.9000: DEMOGRAPHIC de PCORnet 7.0 acotado y verificado como se explica arriba. |
 | [Sentinel CDM](https://www.sentinelinitiative.org/methods-data-tools/sentinel-common-data-model/sentinel-common-data-model) | Planificado, no implementado ni probado. |
 | [i2b2](https://i2b2.org/) | Posible adaptador de hechos/ontología; no implementado ni probado. |
 
-Los nombres exportados `omop_*` y los contratos de manifiesto se mantienen. Las clases `fhircdm_*` conservan los alias `fhiromopflow_*` para compatibilidad. El cambio de nombre no añade capacidades o equivalencias. Ver [diseño de adaptadores](docs/CDM-ADAPTER-ROADMAP.md).
+Los nombres exportados `omop_*` y los contratos de manifiesto se mantienen. Las clases `fhircdm_*` conservan los alias `fhiromopflow_*` para compatibilidad. El cambio de nombre por sí solo no añade capacidades ni equivalencias; el adaptador experimental separado no está fusionado en main. Ver [diseño de adaptadores](docs/CDM-ADAPTER-ROADMAP.md).
