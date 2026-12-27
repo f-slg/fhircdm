@@ -1,0 +1,44 @@
+name: fhircdm exact 0.1.0 R-devel source check
+on:
+  push:
+    branches: [qa/fhircdm-cran-0.1.0-devel]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: 'false'
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
+      NOT_CRAN: 'false'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a3f0baef216bf36b6a7c3b0fe7fce508536330e0
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-pandoc@v2
+      - name: Install missing fs transitive dependency system headers
+        run: sudo apt-get update && sudo apt-get install -y libuv1-dev
+      - name: Install declared dependencies
+        shell: Rscript {0}
+        run: |
+          deps <- c("digest","jsonlite","testthat")
+          install.packages(deps)
+          stopifnot(all(vapply(deps,requireNamespace,logical(1),quietly=TRUE)))
+      - name: Exact ordinary package check
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a3f0baef216bf36b6a7c3b0fe7fce508536330e0
+          Rscript --vanilla -e 'print(sessionInfo());print(packageVersion("testthat"))'
+          R CMD build .
+          R CMD INSTALL fhircdm_0.1.0.tar.gz
+          R CMD check --as-cran --no-manual fhircdm_0.1.0.tar.gz
+          cat fhircdm.Rcheck/00check.log
+          tail -n 25 fhircdm.Rcheck/tests/testthat.Rout
