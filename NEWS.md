@@ -1,3 +1,10 @@
+# fhircdm 0.0.4.9000 (experimental PCORnet branch)
+
+* Adds an independent PCORnet CDM 7.0 DEMOGRAPHIC preview for fictional
+  Patient input only, explicit local pseudonym crosswalk, no demographic
+  inference, exact schema metadata and redacted ledger. All OMOP APIs unchanged.
+* No clinical or full PCORnet conformance/release claim.
+
 # fhircdm 0.0.3.9000 (rename candidate)
 
 * Rename the R package from the former development name fhiromopflow to fhircdm.

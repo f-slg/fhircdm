@@ -107,15 +107,19 @@ x$tables$DRUG_EXPOSURE
 
 Evidencia histórica con nombre anterior: [1106 comprobaciones](https://github.com/f-slg/fhircdm/actions/runs/52019222823) y [prueba independiente SQLite](https://github.com/f-slg/fhircdm/actions/runs/52022874490). No son resultados de validación de la revisión renombrada.
 
-## Dirección multi-CDM (planificada, no implementada)
+## Dirección multi-CDM (experimental)
 
 OMOP CDM 5.4 es el primer adaptador experimental. La arquitectura común deberá preservar versión FHIR, identidad y ámbito de origen explícitos, ID y versión del adaptador destino, diccionario/huella de vocabulario, procedencia, tablas tipadas, bitácora de mapeo y de pérdidas y manifiesto. Cada destino necesita reglas y validación independiente; sin traducción universal ni equivalencia clínica implícita.
 
 | Destino | Estado |
 |---|---|
 | OMOP CDM 5.4 | Subconjunto sintético de seis tablas. No CDM completo ni vocabulario real. |
-| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | Próximo objetivo de desarrollo: PCORnet CDM 7.0; no implementado ni probado en esta candidata. |
+| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | PCORnet CDM 7.0: previsualización sintética acotada de DEMOGRAPHIC. |
 | [Sentinel CDM](https://www.sentinelinitiative.org/methods-data-tools/sentinel-common-data-model/sentinel-common-data-model) | Planificado, no implementado ni probado. |
 | [i2b2](https://i2b2.org/) | Posible adaptador de hechos/ontología; no implementado ni probado. |
 
 Los nombres exportados `omop_*` y los contratos de manifiesto se mantienen. Las clases `fhircdm_*` conservan los alias `fhiromopflow_*` para compatibilidad. El cambio de nombre no añade capacidades o equivalencias. Ver [diseño de adaptadores](docs/CDM-ADAPTER-ROADMAP.md).
+
+## PCORnet CDM v7.0 (rama experimental)
+
+Nuevo adaptador independiente de la API OMOP, para datos ficticios mínimos de Patient. Contrato exacto de 24 columnas DEMOGRAPHIC según la [especificación oficial del 1 de mayo de 2025](https://pcornet.org/data/common-data-model/). PATID proviene de una tabla de seudónimos explícita del usuario con alcance local. Fecha completa sin imputación; fechas parciales quedan ausentes. No se infiere sexo asignado al nacer, identidad de género, raza, etnia, idioma ni biobanco. No se devuelve el documento de correspondencias ni identificadores originales. No es una base PCORnet completa, validación clínica ni desidentificación de datos reales. [Ejemplo y límites](README.md#pcornet-cdm-v70-synthetic-demographic-preview).

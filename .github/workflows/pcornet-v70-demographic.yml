@@ -1,0 +1,50 @@
+name: Experimental PCORnet v7.0 pinned schema and offline R gates
+on:
+  push:
+    branches: [experiment/pcornet-v70-demographic]
+    paths: ['.github/workflows/pcornet-v70-demographic.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - name: Replay exact official schema metadata before isolation
+        run: python3 tools/pcornet_schema_verify.py "$RUNNER_TEMP/pcornet-metadata.json"
+      - name: Offline installed API, SQLite tests and ordinary source check
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pcornet-home"
+          cat > "$RUNNER_TEMP/pcornet-offline.sh" <<'SH'
+          set -euo pipefail
+          old_ns="$1"; shift
+          [[ "$(readlink /proc/self/ns/net)" != "$old_ns" ]]
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]]
+          [[ -z "$(ip -o route show)" && -z "$(ip -6 -o route show)" ]]
+          echo 'Verified distinct netns, only loopback, no IPv4/IPv6 routes'
+          user="$1"; shift
+          home="$1"; shift
+          lib="$1"; shift
+          bin="$1"; shift
+          meta="$1"; shift
+          exec runuser -u "$user" -- env -i HOME="$home" PATH="$bin:/usr/bin:/bin" R_LIBS_USER="$lib" LANG=C.UTF-8 TZ=UTC NOT_CRAN=true _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_CRAN_INCOMING_=false _R_CHECK_SYSTEM_CLOCK_=false METADATA="$meta" bash -c '
+            set -euo pipefail
+            R CMD INSTALL .
+            Rscript -e "stopifnot(requireNamespace(\"DBI\",quietly=TRUE),requireNamespace(\"RSQLite\",quietly=TRUE))"
+            Rscript tools/pcornet_schema_qa.R "$METADATA"
+            Rscript -e "rcmdcheck::rcmdcheck(args=c(\"--as-cran\",\"--no-manual\"),error_on=\"warning\")"
+          '
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/pcornet-offline.sh" "$(readlink /proc/self/ns/net)" "$(id -un)" "$RUNNER_TEMP/pcornet-home" "$R_LIBS_USER" "$(dirname "$(command -v Rscript)")" "$RUNNER_TEMP/pcornet-metadata.json"

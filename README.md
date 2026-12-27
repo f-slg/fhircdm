@@ -130,15 +130,33 @@ clinical correctness, real drug concept mappings, DQD or full CDM conformance.
 
 Historical six-table evidence under former name: [1106 assertions](https://github.com/f-slg/fhircdm/actions/runs/52019222823), [independent SQLite file-backed relational gate](https://github.com/f-slg/fhircdm/actions/runs/52022874490). These exact old runtime results are not tests of the new renamed source.
 
-## Multi-CDM direction (planned, not implemented)
+## Multi-CDM direction (experimental)
 
 `fhircdm` is intended as a CDM-oriented package, with an explicitly versioned OMOP adapter first. Shared orchestration may carry exact FHIR source version, immutable source scope/identity, target adapter ID/version, vocabulary pin, provenance, typed tables, transformation loss ledger and manifest. Every target must define its own required fields, coding/dates, permissible meanings, identity and replay contract, and independent schema/relational/semantic tests. No universal one-to-one crosswalk or silent fallback. An unsupported target must be refused, not represented as a supported engine.
 
 | Target | Status in this candidate |
 |---|---|
 | OMOP CDM 5.4 | Bounded synthetic six-table preview; reviewed shape subset, not complete CDM or real terminology. |
-| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | Next development target: PCORnet CDM 7.0; not implemented or tested in this candidate. |
+| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | Separate narrow PCORnet CDM 7.0 DEMOGRAPHIC table preview, no full conformance. |
 | [Sentinel CDM](https://www.sentinelinitiative.org/methods-data-tools/sentinel-common-data-model/sentinel-common-data-model) | Planned independent adapter; not implemented or tested. |
 | [i2b2 research warehouse](https://i2b2.org/) | Candidate future ontology/fact adapter; not implemented or tested. |
 
-The exported `omop_*` function names and manifest contracts are preserved. New `fhircdm_*` error/vocabulary classes have former `fhiromopflow_*` aliases so existing class checks and pinned synthetic dictionaries remain compatible. The rename does not add model support or change the source hashes. See [adapter design](docs/CDM-ADAPTER-ROADMAP.md).
+The exported `omop_*` function names and manifest contracts are preserved. New `fhircdm_*` error/vocabulary classes have former `fhiromopflow_*` aliases so existing class checks and pinned synthetic dictionaries remain compatible. The earlier rename candidate did not add model support; this branch adds a separate adapter without changing the OMOP contracts. See [adapter design](docs/CDM-ADAPTER-ROADMAP.md).
+
+## PCORnet CDM v7.0: synthetic demographic preview
+
+The [official May 1, 2025 PCORnet specification](https://pcornet.org/data/common-data-model/) provides the exact 24 DEMOGRAPHIC fields and the local pseudonymous PATID contract. The experimental adapter uses an explicit caller crosswalk and never derives birth-assigned sex, current gender identity, ethnicity, race, preferred language or biological specimens from administrative FHIR attributes. Full dates only; partial dates remain missing. Scope is a toy namespace and does not prove that data are de-identified. No raw IDs, crosswalk or raw source values returned. No complete PCORnet data mart, external vocabulary, database write API or clinical claim. See [source pins and limitations](docs/PCORNET-V70-DEMOGRAPHIC.md).
+
+```r
+library(fhircdm)
+s <- pcornet_schema()
+r <- list(list(resourceType="Patient", id="DEMO-A",
+               birthDate="2000-02-29", gender="female"))
+crosswalk <- data.frame(source_scope="demo-hospital", source_id="DEMO-A",
+                        PATID="PX-0123456789ABCDEF")
+p <- pcornet_preview_demographic(r, crosswalk, "demo-hospital",
+                                 s$sheet_sha256, synthetic=TRUE)
+p$tables$DEMOGRAPHIC
+p$ledger
+p$manifest
+```
