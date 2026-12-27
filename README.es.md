@@ -1,8 +1,8 @@
-# fhiromopflow (desarrollo)
+# fhircdm (desarrollo)
 
 [English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
-Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
+Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los enlaces y huellas de evidencia histórica conservan ese nombre. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
 
 ## Arquitectura y límites
 
@@ -20,11 +20,11 @@ La [guía FHIR → OMOP de HL7 Vulcan, STU1 v2.0.0](https://hl7.org/fhir/uv/omop
 
 ## Instalación y ejemplo reproducible
 
-Instalar la revisión de desarrollo verificada (no disponible en CRAN):
+Instalar la rama candidata desde el repositorio renombrado (no disponible en CRAN). Es una rama experimental, no una versión publicada.
 
 ```r
-remotes::install_github("f-slg/fhiromopflow", ref = "39690016dd69f0585a9307ac4c3a598504b225b5")
-library(fhiromopflow)
+remotes::install_github("f-slg/fhircdm", ref = "candidate/fhircdm-rename")
+library(fhircdm)
 
 v <- omop_synthetic_vocabulary()
 procedencia <- list(
@@ -69,12 +69,12 @@ El caso ficticio genera una fila de PERSON, una visita finalizada y una medició
 - En caso de error no se emite una transformación parcial. El modo `strict = FALSE` permite inspeccionar la bitácora de rechazo.
 - La huella de origen se calcula sobre los objetos R canónicos, no sobre bytes del JSON original; no se afirma preservación lexical arbitraria de decimales, firma digital ni equivalencia clínica.
 
-## Evidencia reproducible
+## Evidencia histórica reproducible (nombre anterior)
 
 | Prueba | Resultado |
 |---|---|
-| [R CMD check y pruebas del paquete](https://github.com/f-slg/fhiromopflow/actions/runs/52007515476) | 340 comprobaciones aprobadas, 0 errores, 0 advertencias y 0 notas del check en la revisión exacta. |
-| [Integración sintética con fhirviews/fhiretl](https://github.com/f-slg/fhiromopflow/actions/runs/52008085763) | Lectura estricta, tres tablas, huellas recalculadas, claves foráneas, repetición sin duplicados y rollback transaccional en un arnés de prueba SQLite. |
+| [R CMD check y pruebas del paquete](https://github.com/f-slg/fhircdm/actions/runs/52007515476) | 340 comprobaciones aprobadas, 0 errores, 0 advertencias y 0 notas del check en la revisión exacta. |
+| [Integración sintética con fhirviews/fhiretl](https://github.com/f-slg/fhircdm/actions/runs/52008085763) | Lectura estricta, tres tablas, huellas recalculadas, claves foráneas, repetición sin duplicados y rollback transaccional en un arnés de prueba SQLite. |
 
 La escritura en base de datos probada por el arnés no es una función exportada del paquete ni una validación de un CDM OMOP real. No se han publicado versiones ni enviado el paquete a CRAN. Este proyecto es independiente del [conjunto de cinco paquetes FHIR preparado por separado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md).
 
@@ -91,3 +91,16 @@ La escritura en base de datos probada por el arnés no es una función exportada
 [OMOP CDM 5.4](https://ohdsi.github.io/CommonDataModel/cdm54.html) · [FHIR to OMOP STU1](https://hl7.org/fhir/uv/omop/en/index.html) · [Reglas generales](https://hl7.org/fhir/uv/omop/en/F2OGeneralIssues.html) · [Mapeo de conceptos](https://hl7.org/fhir/uv/omop/en/codemappings.html).
 
 Código original con licencia MIT; las especificaciones y vocabularios externos conservan sus términos respectivos. HL7® y FHIR® son marcas registradas de Health Level Seven International. El proyecto no está avalado ni certificado por HL7 u OHDSI.
+
+## Dirección multi-CDM (planificada, no implementada)
+
+OMOP CDM 5.4 es el primer adaptador experimental. La arquitectura común deberá preservar versión FHIR, identidad y ámbito de origen explícitos, ID y versión del adaptador destino, diccionario/huella de vocabulario, procedencia, tablas tipadas, bitácora de mapeo y de pérdidas y manifiesto. Cada destino necesita reglas y validación independiente; sin traducción universal ni equivalencia clínica implícita.
+
+| Destino | Estado |
+|---|---|
+| OMOP CDM 5.4 | Subconjunto sintético de tres tablas. No CDM completo ni vocabulario real. |
+| [PCORnet CDM](https://pcornet.org/data/common-data-model/) | Próximo objetivo de desarrollo: PCORnet CDM 7.0; no implementado ni probado en esta candidata. |
+| [Sentinel CDM](https://www.sentinelinitiative.org/methods-data-tools/sentinel-common-data-model/sentinel-common-data-model) | Planificado, no implementado ni probado. |
+| [i2b2](https://i2b2.org/) | Posible adaptador de hechos/ontología; no implementado ni probado. |
+
+Los nombres exportados `omop_*` y los contratos de manifiesto se mantienen. Las clases `fhircdm_*` conservan los alias `fhiromopflow_*` para compatibilidad. El cambio de nombre no añade capacidades o equivalencias. Ver [diseño de adaptadores](docs/CDM-ADAPTER-ROADMAP.md).

@@ -1,7 +1,7 @@
-name: Bounded synthetic R4 CDM5.4 package check
+name: fhircdm bounded synthetic R4 CDM5.4 package check
 on:
   push:
-    branches: ['candidate/synthetic-r4-cdm54']
+    branches: ['main']
     paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','LICENSE','.Rbuildignore','.github/workflows/synthetic-preview.yaml']
   workflow_dispatch:
 permissions:
@@ -25,10 +25,10 @@ jobs:
         run: |
           set -euo pipefail
           R CMD build .
-          R CMD INSTALL fhiromopflow_0.0.1.9000.tar.gz
+          R CMD INSTALL fhircdm_0.0.1.9000.tar.gz
       - name: Verify public synthetic preview entry point and all regression tests without networking
         run: |
           sudo unshare --net -- runuser -u "$(id -un)" -- env PATH="$PATH" R_LIBS_USER="${R_LIBS_USER:-}" \
-          Rscript -e 'library(fhiromopflow); library(testthat); test_file("tests/testthat/test-preview.R",stop_on_failure=TRUE,reporter="summary"); v<-omop_synthetic_vocabulary(); p<-list(system="https://example.invalid/omop-preview/provenance",version="DEMO-V1",code="DEMO-EXTRACT"); x<-omop_preview(omop_demo_resources(),v,v$version,v$sha256,"demo-ci",p); stopifnot(x$accepted,identical(unname(vapply(x$tables,nrow,integer(1))),c(1L,1L,1L)),!x$manifest$complete_cdm); cat("Synthetic public API: PERSON=1 VISIT_OCCURRENCE=1 MEASUREMENT=1; scoped identities and manifest verified\n")'
+          Rscript -e 'library(fhircdm); library(testthat); test_file("tests/testthat/test-preview.R",stop_on_failure=TRUE,reporter="summary"); v<-omop_synthetic_vocabulary(); p<-list(system="https://example.invalid/omop-preview/provenance",version="DEMO-V1",code="DEMO-EXTRACT"); x<-omop_preview(omop_demo_resources(),v,v$version,v$sha256,"demo-ci",p); stopifnot(x$accepted,identical(unname(vapply(x$tables,nrow,integer(1))),c(1L,1L,1L)),!x$manifest$complete_cdm); cat("Synthetic public API: PERSON=1 VISIT_OCCURRENCE=1 MEASUREMENT=1; scoped identities and manifest verified\n")'
       - name: Ordinary source package check (not CRAN submission)
-        run: R CMD check --no-manual fhiromopflow_0.0.1.9000.tar.gz
+        run: R CMD check --no-manual fhircdm_0.0.1.9000.tar.gz
