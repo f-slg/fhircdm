@@ -1,0 +1,81 @@
+name: fhircdm 0.1.0 source review (no submission)
+on:
+  push:
+    branches: [candidate/fhircdm-cran-0.1.0]
+    paths: ['R/**','man/**','tests/**','DESCRIPTION','NAMESPACE','NEWS.md','.Rbuildignore','.github/workflows/source-review.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, r: release, mode: full}
+          - {os: windows-latest, r: release, mode: full}
+          - {os: macos-latest, r: release, mode: full}
+          - {os: ubuntu-latest, r: devel, mode: full}
+          - {os: ubuntu-22.04, r: '4.1.3', mode: minimal}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: 'false'
+      _R_CHECK_FORCE_SUGGESTS_: 'false'
+      NOT_CRAN: 'false'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - name: Install declared dependencies
+        shell: Rscript {0}
+        run: |
+          deps <- c("digest", "jsonlite")
+          if ("${{ matrix.mode }}" == "full") deps <- c(deps, "testthat")
+          install.packages(deps)
+          stopifnot(all(vapply(deps, requireNamespace, logical(1), quietly=TRUE)))
+          if ("${{ matrix.mode }}" == "minimal") stopifnot(!requireNamespace("testthat", quietly=TRUE))
+      - uses: r-lib/actions/setup-tinytex@v2
+        if: matrix.os == 'ubuntu-latest' && matrix.r == 'release'
+      - name: Prepare manual TeX packages
+        if: matrix.os == 'ubuntu-latest' && matrix.r == 'release'
+        run: tlmgr install inconsolata upquote texinfo helvetic courier
+      - name: Build exact ordinary source and install
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "SOURCE_SHA=$(git rev-parse HEAD)"
+          Rscript --vanilla -e 'print(sessionInfo()); for(f in c(list.files("R",full.names=TRUE,pattern="[.]R$"),list.files("tests",full.names=TRUE,pattern="[.]R$",recursive=TRUE))) invisible(parse(file=f))'
+          R CMD build .
+          tar -tzf fhircdm_0.1.0.tar.gz
+          R CMD INSTALL fhircdm_0.1.0.tar.gz
+          Rscript --vanilla -e 'library(fhircdm);stopifnot(packageVersion("fhircdm")=="0.1.0");p<-list(system="https://example.invalid/omop-preview/provenance",version="DEMO-V1",code="DEMO-EXTRACT");v<-omop_synthetic_drug_vocabulary();r<-omop_preview_drugs(omop_drug_demo_resources(),v,v$version,v$sha256,"demo-drug-example",p);stopifnot(length(r$tables)==6L,nrow(r$tables$DRUG_EXPOSURE)>0L); cat("INSTALLED_SIX_TABLE_SMOKE_OK\n")'
+      - name: Run local as-CRAN checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD check --as-cran --no-manual fhircdm_0.1.0.tar.gz
+          cat fhircdm.Rcheck/00check.log
+          if test -f fhircdm.Rcheck/tests/testthat.Rout; then tail -n 25 fhircdm.Rcheck/tests/testthat.Rout; fi
+      - name: Generate manual and record source hashes
+        if: matrix.os == 'ubuntu-latest' && matrix.r == 'release'
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD Rd2pdf --no-preview --force --output=fhircdm_0.1.0-manual.pdf .
+          sha256sum fhircdm_0.1.0.tar.gz fhircdm_0.1.0-manual.pdf | tee SHA256SUMS
+          wc -c fhircdm_0.1.0.tar.gz fhircdm_0.1.0-manual.pdf
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.r == 'release'
+        with:
+          name: fhircdm-0.1.0-review-source-and-manual
+          path: |
+            fhircdm_0.1.0.tar.gz
+            fhircdm_0.1.0-manual.pdf
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

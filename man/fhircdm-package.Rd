@@ -4,7 +4,9 @@
 \docType{package}
 \title{Bounded Synthetic FHIR Common Data Model Previews}
 \description{Independent experimental offline FHIR R4 to OMOP CDM 5.4
-previews for explicitly synthetic bounded R objects. The former development
+previews for explicitly synthetic bounded R objects. Separate interfaces
+cover three, five or six selected table structures for learning and testing
+mapping pipeline contracts. The former development
 name was fhiromopflow. Existing \code{omop_*} APIs and manifest contracts
 are preserved. Additional CDM targets are planned, not implemented.}
 \details{Requires explicit local identity scope, exact references, versioned

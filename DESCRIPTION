@@ -1,23 +1,26 @@
 Package: fhircdm
 Type: Package
 Title: Bounded Synthetic FHIR to Common Data Model Previews
-Version: 0.0.3.9000
+Version: 0.1.0
 Authors@R: person("Ronald Fabricio", "Salas Guerrero",
     email = "fabriciosalasguerrero@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0000-0001-5077-1522"))
-Description: Provides independent experimental offline previews for common data
-    model (CDM) targets, initially OMOP CDM 5.4 only. Maps a narrow synthetic
-    FHIR R4 Patient, Encounter and Observation subset into selected OMOP table shapes, with a separate bounded Condition and Procedure
-    preview API and a separately bounded actual MedicationAdministration
-    preview. Requires explicit local identity scope, versioned
-    synthetic vocabulary mappings with a fingerprint, exact references and
-    provenance. Returns typed table previews and a mapping ledger, with no
-    clinical data, server access, vocabulary download or database writes.
-    This is not a complete OMOP database, official implementation guide,
-    clinical validator or research-ready transformation. Other CDM adapters
-    are planned, not implemented. HL7 and FHIR are registered trademarks of
-    Health Level Seven International; mention does not constitute endorsement.
+Description: Exercises reproducible, offline mappings of explicitly synthetic
+    Fast Healthcare Interoperability Resources (FHIR) R4 objects into selected
+    table structures of the Observational Medical Outcomes Partnership (OMOP)
+    Common Data Model (CDM) 5.4
+    (<https://ohdsi.github.io/CommonDataModel/cdm54.html>).
+    Provides three separate preview interfaces for patient, encounter,
+    measurement, condition, procedure and completed medication administration
+    records, with exact identity, reference, vocabulary, provenance and
+    temporal contracts. Returns typed tables, structured refusals, mapping
+    ledgers and deterministic fingerprints for learning and testing mapping
+    pipelines. No real clinical data, clinical vocabularies, network requests
+    or database writes are supported. This package does not implement the
+    complete CDM or an official implementation guide. Additional CDM targets
+    are not implemented. HL7 and FHIR are trademarks of Health Level Seven
+    International; mention does not imply endorsement.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)

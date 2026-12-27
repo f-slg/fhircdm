@@ -1,3 +1,10 @@
+# fhircdm 0.1.0
+
+* Prepared first source candidate; not submitted or released on CRAN.
+* Includes the separate three-, five- and six-table, explicitly synthetic-only OMOP CDM 5.4 preview interfaces. No real terminology or research-ready output.
+* Adds the six-table DRUG_EXPOSURE preview for completed actual MedicationAdministration with explicit interval and count; no inference from medication orders or dispensing.
+* Preserve the existing exported omop_* interfaces, exact manifest contracts and former class aliases. Other CDM adapters are not implemented.
+
 # fhircdm 0.0.3.9000 (rename candidate)
 
 * Rename the R package from the former development name fhiromopflow to fhircdm.

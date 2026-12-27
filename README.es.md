@@ -1,4 +1,4 @@
-# fhircdm (desarrollo)
+# fhircdm 0.1.0 (candidato de código fuente)
 
 [English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
@@ -20,10 +20,10 @@ La [guía FHIR → OMOP de HL7 Vulcan, STU1 v2.0.0](https://hl7.org/fhir/uv/omop
 
 ## Instalación y ejemplo reproducible
 
-Instalar la rama candidata desde el repositorio renombrado (no disponible en CRAN). Es una rama experimental, no una versión publicada.
+Instalar el candidato de código fuente desde GitHub (no disponible en CRAN). Está preparado para revisión; no se ha enviado ni publicado.
 
 ```r
-remotes::install_github("f-slg/fhircdm", ref = "experiment/fhircdm-six-table")
+remotes::install_github("f-slg/fhircdm", ref = "candidate/fhircdm-cran-0.1.0")
 library(fhircdm)
 
 v <- omop_synthetic_vocabulary()

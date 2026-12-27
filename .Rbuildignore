@@ -3,3 +3,4 @@
 ^README\.es\.md$
 ^docs$
 ^LICENSE\.md$
+^cran-comments\.md$
