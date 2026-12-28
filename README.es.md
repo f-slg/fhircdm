@@ -4,7 +4,7 @@
 
 [English README](README.md) · [Integración con la familia FHIR en R](https://github.com/f-slg#fhir-stack-for-r)
 
-Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de FHIR R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los resultados y huellas de evidencia histórica conservan su contexto original. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
+Paquete R independiente y experimental para previsualizar la transformación de un subconjunto deliberadamente restringido de HL7® FHIR® R4 a tres estructuras de tablas de OMOP CDM 5.4. Su finalidad es explorar una vía reproducible desde la interoperabilidad clínica hasta la investigación observacional, conservando decisiones de mapeo e identidad de origen. **No** es una implementación oficial de HL7 Vulcan, un producto de HL7 u OHDSI, un aval institucional ni un paquete publicado en CRAN. Nombre anterior de desarrollo: `fhiromopflow`; los resultados y huellas de evidencia histórica conservan su contexto original. Los permisos de marca aplicables deben verificarse antes de una publicación formal.
 
 ## Arquitectura y límites
 
