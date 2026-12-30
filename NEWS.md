@@ -1,5 +1,7 @@
 # fhircdm 0.0.1.9000 (rename candidate)
 
+* Accept times with any UTC offset, such as +05:45. The date is the local day written in the source; order uses the instant.
+
 * Rename the R package from the former development name fhiromopflow to fhircdm.
 * Preserve all exported omop_* interfaces, canonical source/table/ledger and manifest contracts; retain former S3 classes as compatibility aliases.
 * OMOP CDM 5.4 is the first bounded synthetic target. Additional target adapters are roadmap items, not implemented.
