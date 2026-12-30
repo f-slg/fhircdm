@@ -132,7 +132,8 @@ test_that("source ambiguity, unknown fields, dates and omitted refs reject the e
   check(function(x){x[[3]]$valueQuantity$unit <- "DEMO-OTHER";x},"explicit_synthetic_unit_required")
   check(function(x){x[[3]]$valueQuantity$comparator <- "<";x},"unsupported_or_missing_field")
   check(function(x){x[[3]]$effectiveDateTime <- "2026-01";x},"explicit_full_date_or_utc_required")
-  check(function(x){x[[3]]$effectiveDateTime <- "2026-01-01T12:00:00-05:00";x},"explicit_full_date_or_utc_required")
+  for(bad in c("2026-01-01T12:00:00","2026-01-01T12:00:00+15:00","2026-01-01T12:00:00+0545","2026-01-01T12:00:00+05:60"))
+    check(function(x){x[[3]]$effectiveDateTime <- bad;x},"explicit_full_date_or_utc_required")
   check(function(x){x[[3]]$subject$reference <- "Patient/DEMO-NO";x},"dangling_patient_reference")
   check(function(x){x[[3]]$encounter$reference <- "Encounter/DEMO-NO";x},"dangling_encounter_reference")
   check(function(x){x[[3]]$subject$reference <- "Patient/DEMO-P/_history/1";x},"unsupported_reference")
@@ -198,4 +199,19 @@ test_that("events before exact birth date refuse, partial birth dates are not im
   x[[3]]$effectiveDateTime <- "2000-01-01"
   expect_true(run_demo(x)$accepted)
   expect_true(is.na(run_demo(x)$tables$PERSON$day_of_birth))
+})
+
+test_that("the local day of any country is kept and order uses the instant", {
+  x <- omop_demo_resources()
+  # The local day decides, although it is still the day before in UTC.
+  x[[3]]$effectiveDateTime <- "2000-02-29T08:00:00+09:00"
+  b <- run_demo(x)
+  expect_true(b$accepted)
+  expect_identical(b$tables$MEASUREMENT$measurement_date,as.Date("2000-02-29"))
+  expect_identical(b$tables$MEASUREMENT$measurement_datetime,"2000-02-29T08:00:00+09:00")
+  x <- omop_demo_resources()
+  x[[2]]$period <- list(start="2026-01-01T10:00:00+05:45",end="2026-01-01T06:00:00Z")
+  expect_true(run_demo(x)$accepted)
+  x[[2]]$period <- list(start="2026-01-01T10:00:00-05:00",end="2026-01-01T12:00:00Z")
+  expect_false(run_demo(x)$accepted)
 })

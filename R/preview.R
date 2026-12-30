@@ -79,11 +79,17 @@
   list(year=year,month=month,day=day)
 }
 .omop_temporal <- function(x,abort) {
-  if(.omop_valid_date(x)) return(list(date=as.Date(x),datetime=NA_character_,text=x,timed=FALSE))
-  if(!.omop_scalar(x,20L)||
-     !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",x)||
+  if(.omop_valid_date(x)) return(list(date=as.Date(x),datetime=NA_character_,text=x,timed=FALSE,
+                                        instant=as.numeric(as.Date(x))))
+  if(!.omop_scalar(x,25L)||
+     !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](Z|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$",x)||
      !.omop_valid_date(substr(x,1L,10L))) abort("explicit_full_date_or_utc_required")
-  list(date=as.Date(substr(x,1L,10L)),datetime=x,text=x,timed=TRUE)
+  # The date is the local day written in the source; order uses the instant.
+  zone <- substr(x,20L,25L)
+  shift <- if(zone=="Z") 0 else (if(startsWith(zone,"-")) -60 else 60)*
+    (60*as.integer(substr(zone,2L,3L))+as.integer(substr(zone,5L,6L)))
+  instant <- as.numeric(as.POSIXct(substr(x,1L,19L),format="%Y-%m-%dT%H:%M:%S",tz="UTC"))-shift
+  list(date=as.Date(substr(x,1L,10L)),datetime=x,text=x,timed=TRUE,instant=instant)
 }
 .omop_key_id <- function(key) {
   # Positive 31-bit deterministic surrogate from scoped source key. Reject
@@ -165,7 +171,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         coding <- .omop_coding(x$class,abort)
         .omop_object(x$period,c("start","end"),c("start","end"),abort)
         start <- .omop_temporal(x$period$start,abort); end <- .omop_temporal(x$period$end,abort)
-        if(!identical(start$timed,end$timed)||start$text>end$text)
+        if(!identical(start$timed,end$timed)||start$instant>end$instant)
           abort("inconsistent_visit_period")
         mapped <- .omop_lookup(v,"visit",coding,abort)
         provenance_map <- .omop_lookup(v,"visit_type",prov,abort)
