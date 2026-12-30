@@ -1,5 +1,6 @@
 # Only the three named CDM 5.4 table shapes. Optional unpopulated fields
-# are typed missing, not guessed. Datetime previews use UTC ISO text.
+# are typed missing, not guessed. Datetime previews keep the ISO text and
+# UTC offset of the source.
 .omop_templates <- function() list(
   PERSON=data.frame(person_id=integer(),gender_concept_id=integer(),year_of_birth=integer(),
     month_of_birth=integer(),day_of_birth=integer(),birth_datetime=character(),
@@ -24,12 +25,14 @@
     unit_source_value=character(),unit_source_concept_id=integer(),value_source_value=character(),
     measurement_event_id=integer(),meas_event_field_concept_id=integer(),stringsAsFactors=FALSE)
 )
-.omop_row <- function(template,fields) {
-  if(!all(names(fields)%in%names(template))) .omop_stop("internal_schema_mismatch")
-  row <- template[NA_integer_,,drop=FALSE]
-  for(n in names(fields)) row[[n]] <- fields[[n]]
-  row.names(row) <- NULL
-  row
+.omop_table <- function(template,rows) {
+  # The rows of one table always have the same fields, so bind by column.
+  if(!length(rows)) return(template)
+  if(!all(names(rows[[1L]])%in%names(template))) .omop_stop("internal_schema_mismatch")
+  out <- template[rep(NA_integer_,length(rows)),,drop=FALSE]
+  for(n in names(rows[[1L]])) out[[n]] <- do.call(c,lapply(rows,`[[`,n))
+  row.names(out) <- NULL
+  out
 }
 
 .omop_object <- function(x,allowed,required,abort) {
@@ -109,19 +112,20 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
                           expected_vocabulary_sha256,source_scope,provenance,
                           fhir_version="4.0.1",cdm_version="5.4",strict=TRUE) {
   if(!identical(strict,TRUE)&&!identical(strict,FALSE)) .omop_stop("invalid_strict_mode")
-  ledger <- data.frame(input_index=integer(),resource_type=character(),source_id=character(),
+  template <- data.frame(input_index=integer(),resource_type=character(),source_id=character(),
                        omop_table=character(),omop_id=integer(),field=character(),
                        status=character(),reason=character(),source_system=character(),
                        source_version=character(),source_value=character(),
                        target_concept_id=integer(),stringsAsFactors=FALSE)
+  entries <- list()
   current_type <- NA_character_; current_index <- NA_integer_; current_id <- NA_character_
   abort <- function(code) .omop_stop(code,current_index,current_type)
   add <- function(table=NA_character_,id=NA_integer_,field,status,reason,system=NA_character_,
                   version=NA_character_,value=NA_character_,concept=NA_integer_) {
-    ledger <<- rbind(ledger,data.frame(input_index=current_index,resource_type=current_type,
+    entries[[length(entries)+1L]] <<- list(input_index=current_index,resource_type=current_type,
       source_id=current_id,omop_table=table,omop_id=id,field=field,status=status,
       reason=reason,source_system=system,source_version=version,source_value=value,
-      target_concept_id=concept,stringsAsFactors=FALSE))
+      target_concept_id=concept)
   }
   work <- function() {
     if(!identical(fhir_version,"4.0.1")||!identical(cdm_version,"5.4"))
@@ -171,7 +175,8 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         coding <- .omop_coding(x$class,abort)
         .omop_object(x$period,c("start","end"),c("start","end"),abort)
         start <- .omop_temporal(x$period$start,abort); end <- .omop_temporal(x$period$end,abort)
-        if(!identical(start$timed,end$timed)||start$instant>end$instant)
+        # With two UTC offsets, ordered instants can still give reversed local dates.
+        if(!identical(start$timed,end$timed)||start$instant>end$instant||start$date>end$date)
           abort("inconsistent_visit_period")
         mapped <- .omop_lookup(v,"visit",coding,abort)
         provenance_map <- .omop_lookup(v,"visit_type",prov,abort)
@@ -230,6 +235,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
     if(anyDuplicated(ids)) abort("surrogate_id_collision")
     names(ids) <- unique_keys
     tables <- .omop_templates()
+    rows <- lapply(tables,function(x)list())
     identity <- data.frame(source_scope=source_scope,fhir_version=fhir_version,
       resource_type=sub("/.*$","",unique_keys),source_id=sub("^[^/]+/","",unique_keys),
       omop_table=unname(c(Patient="PERSON",Encounter="VISIT_OCCURRENCE",Observation="MEASUREMENT")[
@@ -295,26 +301,27 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
           add(table,id,"valueQuantity.unit","retained","original_unit_label",value=item$quantity$unit)
         }
       }
-      tables[[table]] <- rbind(tables[[table]],.omop_row(tables[[table]][0L,,drop=FALSE],fields))
+      rows[[table]][[length(rows[[table]])+1L]] <- fields
       count <- sum(keys==keys[[i]])
       if(count>1L) add(table,id,"replay","deduplicated","exact_same_scope_object",value=as.character(count))
     }
+    for(n in names(tables)) tables[[n]] <- .omop_table(tables[[n]],rows[[n]])
+    ledger <- .omop_table(template,entries)
     # Explicitly reject overlapping multi-day visits for the same person.
+    # As in CDM 5.4, two visits may share only a start or end day.
     visits <- tables$VISIT_OCCURRENCE
-    if(nrow(visits)>1L) for(i in seq_len(nrow(visits)-1L)) {
-      for(j in seq.int(i+1L,nrow(visits))) {
-        if(visits$person_id[[i]]==visits$person_id[[j]]) {
-          lo <- max(visits$visit_start_date[c(i,j)])
-          hi <- min(visits$visit_end_date[c(i,j)])
-          interior <- lo==hi && any(lo>visits$visit_start_date[c(i,j)] &
-                                     lo<visits$visit_end_date[c(i,j)])
-          if(lo<hi || interior) {
-            pos <- match(visits$visit_occurrence_id[[j]],identity$omop_id)
-            current_type <<- "Encounter"; current_id <<- identity$source_id[[pos]]
-            current_index <<- as.integer(match(paste0("Encounter/",current_id),keys))
-            abort("overlapping_visit_periods")
-          }
-        }
+    visit_keys <- unique_keys[startsWith(unique_keys,"Encounter/")]
+    first <- as.numeric(visits$visit_start_date); last <- as.numeric(visits$visit_end_date)
+    for(i in seq_len(max(nrow(visits)-1L,0L))) {
+      j <- seq.int(i+1L,nrow(visits))
+      lo <- pmax(first[[i]],first[j]); hi <- pmin(last[[i]],last[j])
+      interior <- lo==hi & ((lo>first[[i]] & lo<last[[i]]) | (lo>first[j] & lo<last[j]))
+      hit <- j[visits$person_id[j]==visits$person_id[[i]] & (lo<hi | interior)]
+      if(length(hit)) {
+        key <- visit_keys[[hit[[1L]]]]
+        current_type <<- "Encounter"; current_id <<- sub("^[^/]+/","",key)
+        current_index <<- as.integer(match(key,keys))
+        abort("overlapping_visit_periods")
       }
     }
     if(any(!visits$person_id%in%tables$PERSON$person_id)||
@@ -345,8 +352,9 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
       scope="only synthetic PERSON/VISIT_OCCURRENCE/MEASUREMENT preview shapes; not real OMOP")
   }
   tryCatch(work(),fhircdm_error=function(e) {
-    if(nrow(ledger)) ledger$status <<- rep("not_emitted",nrow(ledger))
+    entries <<- lapply(entries,function(x){x$status <- "not_emitted"; x})
     add(field="resource",status="rejected",reason=e$code)
+    ledger <- .omop_table(template,entries)
     result <- list(accepted=FALSE,tables=NULL,identity=NULL,ledger=ledger,manifest=NULL,
                    reason=e$code,remote_writes=FALSE)
     if(strict) {

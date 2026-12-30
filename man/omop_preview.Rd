@@ -24,7 +24,12 @@ references, explicit finished visits, final numeric measurements using
 preparsed R integers, matched synthetic units and explicitly mapped provenance.
 Unknown/ambiguous/unsupported fields or identity conflicts reject the entire
 snapshot. Events before a known full date of birth reject; partial birth dates
-are not imputed or checked by this rule. Administrative gender is retained separately, not mapped to sex at birth.}
+are not imputed or checked by this rule. Date-times need an explicit UTC offset:
+the date column is the local day of the source and order uses the instant. The
+datetime columns keep the source text, with its offset. A visit whose end day is
+before its start day rejects. Two visits of one patient may share only a
+start or end day; other overlaps reject.
+Administrative gender is retained separately, not mapped to sex at birth.}
 \value{List with accepted flag, PERSON/VISIT_OCCURRENCE/MEASUREMENT table previews,
 scoped identity map, source mapping ledger and manifest binding caller provenance,
 selected Type Concepts, ordered tables and normalized ledger digests. Rejected results return

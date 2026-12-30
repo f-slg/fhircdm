@@ -215,3 +215,54 @@ test_that("the local day of any country is kept and order uses the instant", {
   x[[2]]$period <- list(start="2026-01-01T10:00:00-05:00",end="2026-01-01T12:00:00Z")
   expect_false(run_demo(x)$accepted)
 })
+
+test_that("a visit whose local dates are reversed by two offsets is refused", {
+  x <- omop_demo_resources()
+  # The instants are in order, but the end day would be before the start day.
+  x[[2]]$period <- list(start="2026-01-02T01:00:00+14:00",end="2026-01-01T23:00:00Z")
+  expect_refused(run_demo(x),"inconsistent_visit_period")
+  x[[2]]$period$end <- "2026-01-02T00:00:00Z"
+  out <- run_demo(x)
+  expect_true(out$accepted)
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_start_date,as.Date("2026-01-02"))
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_end_date,as.Date("2026-01-02"))
+})
+
+test_that("visits may share a start or end day, but not another day, as in CDM 5.4", {
+  two <- function(a,b) {
+    x <- omop_demo_resources()
+    y <- x[[2]]; y$id <- "DEMO-V2"
+    x[[2]]$period <- list(start=a[[1]],end=a[[2]])
+    y$period <- list(start=b[[1]],end=b[[2]])
+    x[[3]]$encounter <- NULL
+    run_demo(c(x,list(y)))
+  }
+  stay <- c("2026-01-01","2026-01-03")
+  expect_true(two(stay,c("2026-01-03","2026-01-05"))$accepted)
+  expect_true(two(stay,c("2026-01-03","2026-01-03"))$accepted)
+  expect_true(two(stay,c("2026-01-04","2026-01-05"))$accepted)
+  inside <- two(stay,c("2026-01-02","2026-01-02"))
+  expect_refused(inside,"overlapping_visit_periods")
+  expect_identical(tail(inside$ledger$source_id,1L),"DEMO-V2")
+  expect_identical(tail(inside$ledger$input_index,1L),4L)
+  expect_refused(two(stay,c("2026-01-02","2026-01-05")),"overlapping_visit_periods")
+})
+
+test_that("tables with several rows keep the CDM 5.4 column types", {
+  x <- omop_demo_resources()
+  y <- x[[3]]; y$id <- "DEMO-M2"; y$encounter <- NULL
+  y$effectiveDateTime <- "2026-01-02"; y$valueQuantity$value <- 100000L
+  out <- run_demo(c(x,list(y)))
+  one <- run_demo(x)$tables$MEASUREMENT
+  m <- out$tables$MEASUREMENT
+  expect_identical(nrow(m),2L)
+  expect_identical(vapply(m,class,""),vapply(one,class,""))
+  expect_identical(sort(m$value_source_value),c("100000","12"))
+  expect_identical(sum(is.na(m$measurement_datetime)),1L)
+  expect_identical(sum(is.na(m$visit_occurrence_id)),1L)
+  expect_identical(attr(m,"row.names"),1:2)
+  # The fingerprints of 0.0.1.9000 do not change.
+  expect_identical(out$manifest$contract,"synthetic-r4-cdm54-preview-v2")
+  expect_identical(run_demo(x)$manifest$manifest_sha256,
+    "sha256:659fb5e5268e29261e466ee306a1994eef7fe7c34e0475542f9dc85afea2b4c9")
+})

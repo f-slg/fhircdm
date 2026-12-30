@@ -1,5 +1,8 @@
 # fhircdm 0.0.1.9000 (rename candidate)
 
+* Refuse a visit when two UTC offsets give an end date before its start date.
+* Large previews are faster: rows are bound once. Results and fingerprints do not change.
+
 * Accept times with any UTC offset, such as +05:45. The date is the local day written in the source; order uses the instant.
 
 * Rename the R package from the former development name fhiromopflow to fhircdm.
