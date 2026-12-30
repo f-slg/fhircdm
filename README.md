@@ -1,4 +1,4 @@
-# fhircdm (development)
+# fhircdm (development) <img src="man/figures/logo.png" align="right" height="120" alt="fhircdm hexagonal logo" />
 
 **Separate development evidence (not on main):** a bounded PCORnet CDM 7.0 DEMOGRAPHIC preview against 24 official columns passed 61 new tests and R CMD check. [Exact candidate and scope](https://github.com/f-slg/fhircdm/blob/6a6afcf936efbb2be2a1ef34db476c416e26bfb4/docs/PCORNET-V70-DEMOGRAPHIC.md) · [CI](https://github.com/f-slg/fhircdm/actions/runs/52030664230). OMOP 5.4 remains the only implemented adapter on main. No full PCORnet conformance.
 
