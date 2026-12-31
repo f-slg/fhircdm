@@ -141,9 +141,9 @@ remotes::install_github("f-slg/fhircdm",
                         ref = "5f1212e9e067aae4b076e709cfcd60110ee93aad")
 ```
 
-Varias revisiones comparten el número 0.0.1.9000. Mientras esta rama no se
-fusione en `main`, instalar sin `ref` te dará un código anterior, con reglas
-distintas para las fechas y las atenciones.
+Varias revisiones comparten el número 0.0.1.9000. Las anteriores al
+31 de diciembre de 2026 tienen reglas distintas para las fechas y las
+atenciones. Para repetir un trabajo, instala siempre con `ref`.
 
 Comprueba que quedó bien. Deben aparecer cuatro funciones:
 

@@ -141,9 +141,9 @@ remotes::install_github("f-slg/fhircdm",
                         ref = "5f1212e9e067aae4b076e709cfcd60110ee93aad")
 ```
 
-Several revisions share the number 0.0.1.9000. Until this branch is merged
-into `main`, installing without `ref` gives you earlier code, with different
-rules for dates and visits.
+Several revisions share the number 0.0.1.9000. Those from before
+31 December 2026 have different rules for dates and visits. To repeat a job,
+always install with `ref`.
 
 Check that it worked. Four functions should appear:
 
