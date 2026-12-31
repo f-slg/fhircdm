@@ -83,16 +83,20 @@
 }
 .omop_temporal <- function(x,abort) {
   if(.omop_valid_date(x)) return(list(date=as.Date(x),datetime=NA_character_,text=x,timed=FALSE,
-                                        instant=as.numeric(as.Date(x))))
-  if(!.omop_scalar(x,25L)||
-     !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](Z|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$",x)||
+                                        instant=as.numeric(as.Date(x)),nanos=0L))
+  pattern <- paste0("^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]",
+                    "([.][0-9]{1,9})?(Z|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$")
+  if(!.omop_scalar(x,35L)||!grepl(pattern,x)||
      !.omop_valid_date(substr(x,1L,10L))) abort("explicit_full_date_or_utc_required")
   # The date is the local day written in the source; order uses the instant.
-  zone <- substr(x,20L,25L)
+  # Keep sub-second digits separate from epoch seconds to avoid rounding.
+  zone <- if(endsWith(x,"Z")) "Z" else substring(x,nchar(x)-5L)
+  fraction <- substr(x,21L,nchar(x)-nchar(zone))
+  nanos <- as.integer(substr(paste0(fraction,"000000000"),1L,9L))
   shift <- if(zone=="Z") 0 else (if(startsWith(zone,"-")) -60 else 60)*
     (60*as.integer(substr(zone,2L,3L))+as.integer(substr(zone,5L,6L)))
   instant <- as.numeric(as.POSIXct(substr(x,1L,19L),format="%Y-%m-%dT%H:%M:%S",tz="UTC"))-shift
-  list(date=as.Date(substr(x,1L,10L)),datetime=x,text=x,timed=TRUE,instant=instant)
+  list(date=as.Date(substr(x,1L,10L)),datetime=x,text=x,timed=TRUE,instant=instant,nanos=nanos)
 }
 .omop_key_id <- function(key) {
   # Positive 31-bit deterministic surrogate from scoped source key. Reject
@@ -133,14 +137,16 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
     if(!.omop_scalar(source_scope,64L)||!grepl("^demo-[A-Za-z0-9.-]+$",source_scope))
       abort("synthetic_scope_required")
     if(!inherits(vocabulary,c("fhircdm_vocabulary","fhiromopflow_vocabulary"))||
-       !identical(vocabulary$synthetic,TRUE)||
+       !is.list(vocabulary)||anyDuplicated(names(vocabulary))||
+       !all(c("mapping","version","sha256","synthetic")%in%names(vocabulary))||
+       !identical(vocabulary[["synthetic"]],TRUE)||
        !.omop_scalar(expected_vocabulary_sha256,71L)||
        !grepl("^sha256:[0-9a-f]{64}$",expected_vocabulary_sha256))
       abort("explicit_vocabulary_pin_required")
-    v <- omop_vocabulary(vocabulary$mapping,vocabulary$version,synthetic=TRUE)
+    v <- omop_vocabulary(vocabulary[["mapping"]],vocabulary[["version"]],synthetic=TRUE)
     if(!identical(v$version,expected_vocabulary_version)||
        !identical(v$sha256,expected_vocabulary_sha256)||
-       !identical(v$sha256,vocabulary$sha256)) abort("vocabulary_pin_mismatch")
+       !identical(v$sha256,vocabulary[["sha256"]])) abort("vocabulary_pin_mismatch")
     prov <- .omop_coding(provenance,abort)
     if(!is.list(resources)||!is.null(attributes(resources))||length(resources)<1L||length(resources)>1000L)
       abort("plain_bounded_resource_list_required")
@@ -176,7 +182,8 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         .omop_object(x$period,c("start","end"),c("start","end"),abort)
         start <- .omop_temporal(x$period$start,abort); end <- .omop_temporal(x$period$end,abort)
         # With two UTC offsets, ordered instants can still give reversed local dates.
-        if(!identical(start$timed,end$timed)||start$instant>end$instant||start$date>end$date)
+        if(!identical(start$timed,end$timed)||start$date>end$date||start$instant>end$instant||
+           (start$instant==end$instant && start$nanos>end$nanos))
           abort("inconsistent_visit_period")
         mapped <- .omop_lookup(v,"visit",coding,abort)
         provenance_map <- .omop_lookup(v,"visit_type",prov,abort)
@@ -218,16 +225,17 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
     }
     # Exact equal same-scope replays deduplicate within this snapshot. Changed
     # content for one logical identity is a conflict, never last-write-wins.
-    for(key in unique(keys[duplicated(keys)])) {
-      idx <- which(keys==key)
-      if(length(unique(wires[idx]))!=1L) {
-        current_index <<- as.integer(idx[[2L]])
-        current_type <<- sub("/.*$","",key)
-        current_id <<- sub("^[^/]+/","",key)
-        abort("same_identity_content_conflict")
-      }
+    first_index <- match(keys,keys)
+    conflicts <- which(wires!=wires[first_index])
+    if(length(conflicts)) {
+      current_index <<- conflicts[[1L]]
+      key <- keys[[current_index]]
+      current_type <<- sub("/.*$","",key)
+      current_id <<- sub("^[^/]+/","",key)
+      abort("same_identity_content_conflict")
     }
-    unique_indices <- which(!duplicated(keys))
+    counts <- tabulate(first_index,nbins=length(keys))
+    unique_indices <- which(counts>0L)
     ord <- unique_indices[order(keys[unique_indices],method="radix")]
     unique_keys <- keys[ord]
     scoped_keys <- paste(source_scope,fhir_version,unique_keys,sep="|")
@@ -302,7 +310,7 @@ omop_preview <- function(resources,vocabulary,expected_vocabulary_version,
         }
       }
       rows[[table]][[length(rows[[table]])+1L]] <- fields
-      count <- sum(keys==keys[[i]])
+      count <- counts[[i]]
       if(count>1L) add(table,id,"replay","deduplicated","exact_same_scope_object",value=as.character(count))
     }
     for(n in names(tables)) tables[[n]] <- .omop_table(tables[[n]],rows[[n]])

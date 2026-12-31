@@ -9,7 +9,9 @@ omop_preview(resources, vocabulary, expected_vocabulary_version,
 \arguments{
 \item{resources}{A plain list of 1--1000 synthetic Patient, Encounter and
 Observation R4 objects, with DEMO-prefixed identities.}
-\item{vocabulary}{Validated local synthetic dictionary.}
+\item{vocabulary}{Validated local synthetic dictionary with unique field
+names and exact \code{mapping}, \code{version}, \code{sha256} and
+\code{synthetic} fields.}
 \item{expected_vocabulary_version,expected_vocabulary_sha256}{Required exact
 version and fingerprint of the caller-reviewed synthetic dictionary.}
 \item{source_scope}{Explicit demo-prefixed local source namespace.}
@@ -23,10 +25,13 @@ with no table previews, no identity map and a rejection ledger.}
 references, explicit finished visits, final numeric measurements using
 preparsed R integers, matched synthetic units and explicitly mapped provenance.
 Unknown/ambiguous/unsupported fields or identity conflicts reject the entire
-snapshot. Events before a known full date of birth reject; partial birth dates
+snapshot. For conflicting identities, the rejection points to the first input
+that differs from the original. Events before a known full date of birth reject; partial birth dates
 are not imputed or checked by this rule. Date-times need an explicit UTC offset:
 the date column is the local day of the source and order uses the instant. The
-datetime columns keep the source text, with its offset. A visit whose end day is
+datetime columns keep the source text, including the offset and up to nine
+optional fractional digits. Fractions are compared as integer nanoseconds.
+More precise input and leap seconds are outside this preview. A visit whose end day is
 before its start day rejects. Two visits of one patient may share only a
 start or end day; other overlaps reject.
 Administrative gender is retained separately, not mapped to sex at birth.}

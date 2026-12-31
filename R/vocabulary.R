@@ -25,7 +25,8 @@ omop_vocabulary <- function(mapping, version, synthetic = FALSE) {
   if(!identical(synthetic,TRUE)||!.omop_demo_code(version))
     .omop_stop("synthetic_vocabulary_required")
   if(!is.data.frame(mapping)||nrow(mapping)<1L||nrow(mapping)>1000L||
-     !identical(names(mapping),.omop_vocab_columns))
+     !identical(names(mapping),.omop_vocab_columns)||
+     any(vapply(mapping,function(x)!is.null(dim(x))||length(x)!=nrow(mapping),logical(1))))
     .omop_stop("invalid_vocabulary_shape")
   char_cols <- setdiff(names(mapping),"concept_id")
   if(!all(vapply(mapping[char_cols],function(x)is.character(x)&&!is.object(x),logical(1)))||

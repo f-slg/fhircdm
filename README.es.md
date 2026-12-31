@@ -58,8 +58,14 @@ El caso ficticio genera una fila de PERSON, una visita finalizada y una medició
 | Tabla destino | Contrato sintético explícito | Rechazos y omisiones |
 |---|---|---|
 | PERSON | Patient con identificador, año y fecha de nacimiento parcial o completa válida. | Rechaza año ausente, fechas inválidas, campos desconocidos. No infiere sexo biológico del género administrativo ni raza/etnia; usa el centinela 0 documentado para conceptos demográficos desconocidos. |
-| VISIT_OCCURRENCE | Encounter finalizado, fechas completas o fecha y hora al segundo con desfase UTC explícito, clase sintética versionada, referencia local a Patient y concepto de procedencia declarado. | Rechaza intervalos faltantes/invertidos/mixtos, día final anterior al inicial, solapamientos multiday, referencias externas o ambiguas y clases sin mapeo. No inventa visitas. |
+| VISIT_OCCURRENCE | Encounter finalizado, fechas completas o fecha y hora con desfase UTC explícito, clase sintética versionada, referencia local a Patient y concepto de procedencia declarado. | Rechaza intervalos faltantes/invertidos/mixtos, día final anterior al inicial, solapamientos multiday, referencias externas o ambiguas y clases sin mapeo. No inventa visitas. |
 | MEASUREMENT | Observation final, una codificación sintética versionada, concepto Measurement y unidad emparejada, entero R exacto, fecha válida, paciente local y encuentro opcional del mismo paciente. | Rechaza correcciones, estado no final, conceptos o unidades ambiguos, dataAbsentReason, comparadores, decimales y referencias incoherentes. No inventa encuentros o fecha/hora. |
+
+En las visitas y mediciones, el código en desarrollo conserva el desfase UTC
+y hasta nueve cifras decimales en los segundos. Compara por separado los
+segundos y los nanosegundos. Así detecta intervalos invertidos incluso por
+un nanosegundo y conserva los ceros finales y la fecha local. Los segundos
+intercalares y las fracciones más largas quedan fuera de esta vista previa.
 
 ## Identidad, trazabilidad y reproducción
 
