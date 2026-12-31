@@ -215,3 +215,107 @@ test_that("the local day of any country is kept and order uses the instant", {
   x[[2]]$period <- list(start="2026-01-01T10:00:00-05:00",end="2026-01-01T12:00:00Z")
   expect_false(run_demo(x)$accepted)
 })
+
+test_that("a visit whose local dates are reversed by two offsets is refused", {
+  x <- omop_demo_resources()
+  # The instants are in order, but the end day would be before the start day.
+  x[[2]]$period <- list(start="2026-01-02T01:00:00+14:00",end="2026-01-01T23:00:00Z")
+  expect_refused(run_demo(x),"inconsistent_visit_period")
+  x[[2]]$period$end <- "2026-01-02T00:00:00Z"
+  out <- run_demo(x)
+  expect_true(out$accepted)
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_start_date,as.Date("2026-01-02"))
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_end_date,as.Date("2026-01-02"))
+})
+
+test_that("visits may share a start or end day, but not another day, as in CDM 5.4", {
+  two <- function(a,b) {
+    x <- omop_demo_resources()
+    y <- x[[2]]; y$id <- "DEMO-V2"
+    x[[2]]$period <- list(start=a[[1]],end=a[[2]])
+    y$period <- list(start=b[[1]],end=b[[2]])
+    x[[3]]$encounter <- NULL
+    run_demo(c(x,list(y)))
+  }
+  stay <- c("2026-01-01","2026-01-03")
+  expect_true(two(stay,c("2026-01-03","2026-01-05"))$accepted)
+  expect_true(two(stay,c("2026-01-03","2026-01-03"))$accepted)
+  expect_true(two(stay,c("2026-01-04","2026-01-05"))$accepted)
+  inside <- two(stay,c("2026-01-02","2026-01-02"))
+  expect_refused(inside,"overlapping_visit_periods")
+  expect_identical(tail(inside$ledger$source_id,1L),"DEMO-V2")
+  expect_identical(tail(inside$ledger$input_index,1L),4L)
+  expect_refused(two(stay,c("2026-01-02","2026-01-05")),"overlapping_visit_periods")
+})
+
+test_that("tables with several rows keep the CDM 5.4 column types", {
+  x <- omop_demo_resources()
+  y <- x[[3]]; y$id <- "DEMO-M2"; y$encounter <- NULL
+  y$effectiveDateTime <- "2026-01-02"; y$valueQuantity$value <- 100000L
+  out <- run_demo(c(x,list(y)))
+  one <- run_demo(x)$tables$MEASUREMENT
+  m <- out$tables$MEASUREMENT
+  expect_identical(nrow(m),2L)
+  expect_identical(vapply(m,class,""),vapply(one,class,""))
+  expect_identical(sort(m$value_source_value),c("100000","12"))
+  expect_identical(sum(is.na(m$measurement_datetime)),1L)
+  expect_identical(sum(is.na(m$visit_occurrence_id)),1L)
+  expect_identical(attr(m,"row.names"),1:2)
+  # The fingerprints of 0.0.1.9000 do not change.
+  expect_identical(out$manifest$contract,"synthetic-r4-cdm54-preview-v2")
+  expect_identical(run_demo(x)$manifest$manifest_sha256,
+    "sha256:659fb5e5268e29261e466ee306a1994eef7fe7c34e0475542f9dc85afea2b4c9")
+})
+
+test_that("a repeated copy is not blamed for a later identity conflict", {
+  x <- omop_demo_resources()
+  changed <- x[[1L]]
+  changed$birthDate <- "2001"
+  x <- c(x,x[1L],list(changed))
+  out <- run_demo(x)
+  expect_refused(out,"same_identity_content_conflict")
+  expect_identical(out$ledger$input_index,5L)
+  err <- tryCatch(run_demo(x,strict=TRUE),fhircdm_error=identity)
+  expect_identical(err$index,5L)
+  expect_identical(err$result,out)
+})
+
+test_that("the dictionary requires unique exact fields and one-dimensional columns", {
+  v <- omop_synthetic_vocabulary()
+  for(field in c("mapping","sha256","version","synthetic")) {
+    bad <- v
+    names(bad)[names(bad)==field] <- paste0(field,"Backup")
+    expect_refused(run_demo(v=bad,version=v$version,hash=v$sha256),"explicit_vocabulary_pin_required")
+    dup <- structure(c(v,v[field]),class=class(v))
+    expect_refused(run_demo(v=dup),"explicit_vocabulary_pin_required")
+  }
+  bad <- v
+  bad$mapping$concept_id <- matrix(v$mapping$concept_id,ncol=1L)
+  expect_refused(run_demo(v=bad),"invalid_vocabulary_shape")
+})
+
+test_that("fractions and offsets survive with exact ordering at nanosecond precision", {
+  x <- omop_demo_resources()
+  x[[2L]]$period <- list(start="2026-01-01T06:00:00.123456789+05:45",
+                         end="2026-01-01T00:15:00.123456789Z")
+  x[[3L]]$effectiveDateTime <- "2026-01-01T23:59:59.1200-05:00"
+  out <- run_demo(x)
+  expect_true(out$accepted)
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_start_datetime,x[[2L]]$period$start)
+  expect_identical(out$tables$VISIT_OCCURRENCE$visit_end_datetime,x[[2L]]$period$end)
+  expect_identical(out$tables$MEASUREMENT$measurement_datetime,x[[3L]]$effectiveDateTime)
+  expect_identical(out$tables$MEASUREMENT$measurement_date,as.Date("2026-01-01"))
+  expect_identical(out$manifest,run_demo(rev(x))$manifest)
+  x[[2L]]$period$end <- "2026-01-01T00:15:00.123456788Z"
+  expect_refused(run_demo(x),"inconsistent_visit_period")
+  x[[2L]]$period <- list(start="2026-01-01T01:00:00.1+01:00",end="2026-01-01T00:00:00.100Z")
+  expect_true(run_demo(x)$accepted)
+  x[[2L]]$period$end <- "2026-01-01T00:00:00Z"
+  expect_refused(run_demo(x),"inconsistent_visit_period")
+  x[[2L]]$period$end <- "2026-01-01T00:00:01Z"
+  expect_true(run_demo(x)$accepted)
+  for(bad in c(".Z",".001",".1234567890Z",",5Z",".2+14:01",".1+04:60")) {
+    x[[3L]]$effectiveDateTime <- paste0("2026-01-01T12:00:00",bad)
+    expect_refused(run_demo(x),"explicit_full_date_or_utc_required")
+  }
+})

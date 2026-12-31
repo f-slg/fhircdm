@@ -9,6 +9,7 @@ omop_synthetic_vocabulary()
 \arguments{
 \item{mapping}{Data frame with exact ordered columns role, source_system,
 source_version, source_code, concept_id, domain, unit_system, unit_code.
+Each column must be a vector with one value per row.
 Only explicitly local example.invalid source systems, DEMO-prefixed codes
 and synthetic custom-range concept IDs are accepted.}
 \item{version}{Explicit DEMO-prefixed dictionary version.}
